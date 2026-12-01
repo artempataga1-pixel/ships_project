@@ -1,24 +1,34 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 
-// Кастомный курсор: отстающее кольцо (лайм + бежевое свечение), которое
-// увеличивается при наведении на интерактивные элементы. Только десктоп
-// (xl, 1280px+, как и вся остальная десктопная навигация сайта) — на
-// тач-устройствах своего курсора нет, а слушатель mousemove на мобилке
-// зря жёг бы кадры.
-const BORDER_SMOOTHNESS = 0.1
+// Кастомный курсор: лаймовое кольцо вокруг системного курсора, которое
+// увеличивается над ссылками и кнопками. Только десктоп с мышью (xl, 1280px+,
+// и точный указатель) — на тач-устройствах своего курсора нет.
+//
+// Декабрь 2026: кольцо «очень медленно двигалось» — догоняло мышь с
+// коэффициентом 0.1 за кадр (~0.4 с до точки) и вдобавок каждый кадр
+// перерисовывало React-компонент. Теперь:
+// • позиция пишется прямо в transform (без React-рендера и без left/top,
+//   которые дёргают раскладку);
+// • сглаживание по времени, а не по кадрам: TIME_CONSTANT_MS ≈ 35 мс — кольцо
+//   идёт почти вплотную за курсором, но без дрожи, одинаково на 60 и 120 Гц;
+// • цикл анимации засыпает, когда кольцо догнало мышь, и просыпается на
+//   следующем движении — в покое процессор не тратится;
+// • наведение определяется делегированием (pointerover/closest), поэтому
+//   работает и для элементов, появившихся после загрузки страницы.
+const TIME_CONSTANT_MS = 35
+const INTERACTIVE = 'a, button, [role="button"], input, textarea, select, label, summary'
+const DESKTOP_QUERY = '(min-width: 1280px) and (hover: hover) and (pointer: fine)'
 
-// matchMedia — внешний источник состояния, useSyncExternalStore тут уместнее
-// useEffect+useState (та ест cascading re-render на маунте).
 function subscribeDesktopQuery(callback: () => void) {
-  const mq = window.matchMedia('(min-width: 1280px)')
+  const mq = window.matchMedia(DESKTOP_QUERY)
   mq.addEventListener('change', callback)
   return () => mq.removeEventListener('change', callback)
 }
 
 function getIsDesktopSnapshot() {
-  return window.matchMedia('(min-width: 1280px)').matches
+  return window.matchMedia(DESKTOP_QUERY).matches
 }
 
 export function CursorFollower() {
@@ -28,64 +38,112 @@ export function CursorFollower() {
 }
 
 function CursorFollowerInner() {
-  const mousePosition = useRef({ x: 0, y: 0 })
-  const borderPosition = useRef({ x: 0, y: 0 })
-
-  const [renderPos, setRenderPos] = useState({ x: 0, y: 0 })
-  const [isHovering, setIsHovering] = useState(false)
+  const ringRef = useRef<HTMLDivElement>(null)
+  const dotRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      mousePosition.current = { x: e.clientX, y: e.clientY }
+    const ring = ringRef.current
+    const dot = dotRef.current
+    if (!ring || !dot) return
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const target = { x: 0, y: 0 }
+    const pos = { x: 0, y: 0 }
+    let hovering = false
+    let visible = false
+    let raf = 0
+    let last = 0
+
+    const draw = () => {
+      ring.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`
     }
 
-    const handleMouseEnter = () => setIsHovering(true)
-    const handleMouseLeave = () => setIsHovering(false)
-
-    window.addEventListener('mousemove', handleMouseMove)
-
-    const interactiveElements = document.querySelectorAll('a, button, img, input, textarea, select')
-    interactiveElements.forEach((element) => {
-      element.addEventListener('mouseenter', handleMouseEnter)
-      element.addEventListener('mouseleave', handleMouseLeave)
-    })
-
-    const lerp = (start: number, end: number, factor: number) => start + (end - start) * factor
-
-    const animate = () => {
-      borderPosition.current.x = lerp(borderPosition.current.x, mousePosition.current.x, BORDER_SMOOTHNESS)
-      borderPosition.current.y = lerp(borderPosition.current.y, mousePosition.current.y, BORDER_SMOOTHNESS)
-
-      setRenderPos({ x: borderPosition.current.x, y: borderPosition.current.y })
-
-      animationId = requestAnimationFrame(animate)
+    const tick = (now: number) => {
+      const dt = last ? Math.min(now - last, 64) : 16
+      last = now
+      const k = reduceMotion ? 1 : 1 - Math.exp(-dt / TIME_CONSTANT_MS)
+      pos.x += (target.x - pos.x) * k
+      pos.y += (target.y - pos.y) * k
+      draw()
+      if (Math.abs(target.x - pos.x) < 0.1 && Math.abs(target.y - pos.y) < 0.1) {
+        pos.x = target.x
+        pos.y = target.y
+        draw()
+        raf = 0
+        last = 0
+        return
+      }
+      raf = requestAnimationFrame(tick)
     }
 
-    let animationId = requestAnimationFrame(animate)
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(tick)
+    }
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      target.x = e.clientX
+      target.y = e.clientY
+      if (!visible) {
+        // первое появление — сразу в точке курсора, без «прилёта» из угла
+        visible = true
+        pos.x = target.x
+        pos.y = target.y
+        draw()
+        ring.style.opacity = '1'
+      }
+      wake()
+    }
+
+    const setHover = (on: boolean) => {
+      if (on === hovering) return
+      hovering = on
+      dot.style.transform = `translate(-50%, -50%) scale(${on ? 1.55 : 1})`
+    }
+
+    const onOver = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target.closest(INTERACTIVE) : null
+      setHover(Boolean(el))
+    }
+
+    const onLeaveWindow = (e: MouseEvent) => {
+      if (!e.relatedTarget) {
+        visible = false
+        ring.style.opacity = '0'
+      }
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('pointerover', onOver, { passive: true })
+    document.addEventListener('mouseout', onLeaveWindow)
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      interactiveElements.forEach((element) => {
-        element.removeEventListener('mouseenter', handleMouseEnter)
-        element.removeEventListener('mouseleave', handleMouseLeave)
-      })
-      cancelAnimationFrame(animationId)
+      window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerover', onOver)
+      document.removeEventListener('mouseout', onLeaveWindow)
+      if (raf) cancelAnimationFrame(raf)
     }
   }, [])
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[95]">
+    // Внешний слой — только позиция (меняется каждый кадр, без перехода),
+    // внутренний — вид кольца и плавное увеличение над ссылками
+    <div
+      ref={ringRef}
+      aria-hidden
+      className="pointer-events-none fixed left-0 top-0 z-[95]"
+      style={{ opacity: 0, transition: 'opacity 0.2s ease', willChange: 'transform' }}
+    >
       <div
-        className="absolute rounded-full border-[3px]"
+        ref={dotRef}
+        className="rounded-full border-[2.5px]"
         style={{
-          width: isHovering ? 44 : 28,
-          height: isHovering ? 44 : 28,
+          width: 28,
+          height: 28,
           borderColor: 'var(--color-lime)',
-          boxShadow: '0 0 12px 3px rgba(216, 200, 168, 0.55)',
-          transform: 'translate(-50%, -50%)',
-          left: renderPos.x,
-          top: renderPos.y,
-          transition: 'width 0.3s, height 0.3s',
+          boxShadow: '0 0 10px 2px rgba(216, 200, 168, 0.5)',
+          transform: 'translate(-50%, -50%) scale(1)',
+          transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       />
     </div>

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   ArrowRight,
-  Briefcase,
   Mail,
   MapPin,
+  MessageCircle,
   MessageSquare,
   Phone,
   UserRound,
@@ -15,6 +15,7 @@ import {
 import { MEDIA_MENTIONS, PRACTICE_OPTIONS } from '@/constants/content/contacts'
 import { PRODUCTS } from '@/constants/content/products'
 import { getPracticeBySlug } from '@/lib/content'
+import { readLeadSource } from '@/lib/lead-source'
 import './contacts-section.css'
 import { contactsContent } from './contacts-content'
 
@@ -26,9 +27,8 @@ const trustLogos = TRUST_ORDER.map((name) => MEDIA_MENTIONS.find((m) => m.name =
   (m): m is NonNullable<typeof m> & { logo: string } => Boolean(m?.logo),
 )
 
-// Плейсхолдер селекта «Направление» — на узких экранах полный текст
-// «Направление обращения» упирается в стрелку селекта, поэтому мобилка
-// получает укороченный вариант.
+// Плейсхолдер поля «Как удобнее связаться» — на узких экранах полный текст
+// не влезает, поэтому мобилка получает укороченный вариант.
 const MOBILE_MEDIA = '(max-width: 560px)'
 
 const detailIcons = {
@@ -84,9 +84,9 @@ function FieldError({ id, show, text }: { id: string; show?: boolean; text: stri
 
 /* Секция «Контакты» — блок из contact-section-package, перенесённый в React.
    Фон (люди, интерьер, стеклянная панель, подиум) — public/contact-assets/
-   contact-background-2.webp, заголовки/форма/иконки/панели — кодом. Заявка
-   уходит в тот же /api/contact (Telegram-уведомления), что и раньше — роут
-   глобальный, работает одинаково с главной и с отдельной страницы. */
+   contact-background-4.webp, заголовки/форма/иконки/панели — кодом. Заявка
+   уходит в /api/contact (почта и/или Telegram — по переменным окружения),
+   роут глобальный, работает одинаково с главной и с отдельной страницы. */
 export function ContactsSection({ initialPractice, initialMessage, standalone }: ContactsSectionProps = {}) {
   const Title = standalone ? 'h1' : 'h2'
   const formRef = useRef<HTMLFormElement>(null)
@@ -161,6 +161,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
     const data = new FormData(form)
     const name = String(data.get('name') ?? '').trim()
     const message = String(data.get('message') ?? '').trim()
+    const contactWay = String(data.get('contactWay') ?? '').trim()
     const website = String(data.get('website') ?? '')
     const digits = phone.replace(/\D/g, '')
 
@@ -189,14 +190,19 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // page — откуда пришла заявка (страница практики, кейса, услуги):
-        // сотруднику не нужно переспрашивать, что смотрел посетитель
+        // сотруднику не нужно переспрашивать, что смотрел посетитель.
+        // practice — не выбор клиента (поле убрано), а контекст: заявка ушла
+        // со страницы этой практики. source — откуда посетитель пришёл на сайт
+        // (метки utm_*, внешний referrer), см. LeadSourceTracker.
         body: JSON.stringify({
           name,
           phone: digits,
+          contactWay,
           practice,
           message,
           website,
           page: window.location.pathname + window.location.search,
+          source: readLeadSource(),
         }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -207,7 +213,6 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
          отправки он всплыл бы обратно в пустой на вид форме. Чистим явно. */
       if (messageRef.current) messageRef.current.value = ''
       setPhone('+7')
-      setPractice('')
       setConsent(false)
       setErrors({})
       setStatus('success')
@@ -284,25 +289,21 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
             <FieldError id="pb-phone-error" show={errors.phone} text={contactsContent.fieldErrors.phone} />
           </div>
 
-          <div className="pb-contact__field pb-contact__field--select">
-            <Briefcase aria-hidden="true" />
-            <label className="pb-contact__sr-only" htmlFor="pb-practice">
-              Направление
+          {/* Вместо выбора практики (убран по ответу заказчика 01.12.2026) —
+              свободное поле: клиент сам пишет, как и когда ему удобнее */}
+          <div className="pb-contact__field">
+            <MessageCircle aria-hidden="true" />
+            <label className="pb-contact__sr-only" htmlFor="pb-contact-way">
+              {contactsContent.contactWayLabel}
             </label>
-            <select
-              id="pb-practice"
-              name="practice"
-              value={practice}
-              onChange={(e) => setPractice(e.target.value)}
-              data-empty={practice === '' ? 'true' : undefined}
-            >
-              <option value="">{isMobile ? 'Направление' : 'Направление обращения'}</option>
-              {PRACTICE_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
+            <input
+              id="pb-contact-way"
+              name="contactWay"
+              type="text"
+              maxLength={200}
+              autoComplete="off"
+              placeholder={isMobile ? contactsContent.contactWayPlaceholderShort : contactsContent.contactWayPlaceholder}
+            />
           </div>
 
           <div className="pb-contact__field pb-contact__field--message">

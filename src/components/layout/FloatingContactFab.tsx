@@ -3,36 +3,35 @@
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Phone } from 'lucide-react'
-import { STORY_STEP_EVENT, handleStoryAwareAnchorClick } from '@/components/hero/useStoryController'
+import { STORY_STEP_EVENT } from '@/components/hero/useStoryController'
+import { CONTACT_INFO } from '@/constants/content/contacts'
 import { NAV_ITEMS } from '@/constants/nav'
 import { useActiveSection } from '@/components/layout/useActiveSection'
 import { useFormFocus } from '@/lib/useFormFocus'
-import { useContactsHref } from '@/lib/useContactsHref'
 
 const CONTACTS_INDEX = NAV_ITEMS.findIndex((item) => item.href.endsWith('#contacts'))
 
-// Плавающая круглая кнопка связи (FAB) до 1024px — тап ведёт к форме контактов.
-// Прячется, когда сама секция «Контакты» уже активна (кнопка «связаться»
-// поверх формы связи бессмысленна), во время ввода в поле формы (клавиатура)
-// и на самом хероблоке — там для той же цели уже есть кнопка «Обсудить задачу».
+// Основной номер для звонка с плавающей кнопки: tel:+79137697337
+const CALL_HREF = `tel:+${CONTACT_INFO.phone.replace(/\D/g, '')}`
+
+// Плавающая круглая кнопка-трубка до 1280px (xl). Тап — сразу звонок на
+// основной номер фирмы: заказчик 01.12.2026 согласовал плавающую кнопку
+// «просто значком трубки»; к форме на телефоне ведёт пункт «Контакты» нижнего
+// меню и кнопки обращения на страницах. Прячется, когда секция «Контакты» уже
+// на экране (там те же телефоны), во время ввода в поле формы (клавиатура)
+// и на первом экране главной — главная по просьбе заказчика остаётся
+// лаконичной, без призыва на первом экране.
 export function FloatingContactFab() {
   // NAV_ITEMS отдаём в useActiveSection нетронутым — он ищет секции по id
   const activeIndex = useActiveSection(NAV_ITEMS)
   const isFormFocused = useFormFocus()
   const isOnHero = useIsOnHero()
-  const contactsHref = useContactsHref()
   const isHidden = isFormFocused || activeIndex === CONTACTS_INDEX || isOnHero
 
   return (
-    /* Намеренно нативный <a>, а не next/link: на главной клик по якорю
-       перехватывает Lenis/нативный скролл к #contacts. Вне главной href —
-       «/contacts», и обычный переход туда стоит недорого: страница лёгкая. */
     <a
-      href={contactsHref}
-      // Пока на главной жива стори (страница заперта на нуле), нативный якорь
-      // тут же откатился бы гардом — уходим мягким выходом из стори
-      onClick={(e) => handleStoryAwareAnchorClick(e, 'contacts')}
-      aria-label="Связаться с нами"
+      href={CALL_HREF}
+      aria-label={`Позвонить: ${CONTACT_INFO.phone}`}
       aria-hidden={isHidden}
       tabIndex={isHidden ? -1 : undefined}
       className={`btn-lime-fill xl:hidden fixed right-4 z-[89] flex items-center justify-center w-14 h-14 rounded-full transition-[transform,opacity] duration-200 ${

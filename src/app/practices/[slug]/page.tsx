@@ -329,7 +329,7 @@ function PracticeView({ practice }: { practice: Practice }) {
               href={`/contacts?practice=${practice.slug}`}
               className="btn-lime-fill btn-lime-breathe mt-9 inline-flex h-12 items-center justify-center rounded-md px-7 text-sm font-semibold"
             >
-              Обсудить задачу
+              {practice.ctaLabel}
             </Link>
           </RevealOnScroll>
         </div>

@@ -66,26 +66,73 @@ export const MOBILE_TEAM_ORDER: TeamMember[] = [...TEAM].sort(
   (a, b) => Number(b.slug === 'anna-shumskaya') - Number(a.slug === 'anna-shumskaya'),
 )
 
-// Готовая карточка-визитка: контент (фото, имя, роль) впечатан в JPG,
-// а «карточность» — скругление, белую подложку и тень — даёт обёртка.
-function PartnerCard({ member }: { member: TeamMember }) {
+// Фамилия — первой строкой, имя и отчество — второй, как на визитке
+function splitName(name: string): [string, string] {
+  const i = name.indexOf(' ')
+  return i === -1 ? [name, ''] : [name.slice(0, i), name.slice(i + 1)]
+}
+
+// Лицо карточки: оригинальное фото (кадр 3:2 из фотосессии) + имя и
+// должность текстом поверх тёмного градиента. Чёрно-белое → цветное при
+// наведении — CSS .partner-photo в globals.css: на устройствах с мышью фото
+// серое, пока курсор не на карточке (.partner-card:hover) или фокус на её
+// ссылке; на тач-устройствах наведения нет, фото сразу цветное.
+function CardFace({ member, compact = false, sizes }: { member: TeamMember; compact?: boolean; sizes: string }) {
+  const [surname, rest] = splitName(member.name)
   return (
-    <div className="pointer-events-none absolute inset-0 select-none overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-18px_rgba(25,35,10,0.35)] ring-1 ring-black/[0.06]">
+    <>
       <Image
         src={member.photo!}
         alt={`${member.name} — ${member.role}`}
         fill
-        sizes="460px"
-        className="object-cover"
+        sizes={sizes}
+        quality={85}
+        className="partner-photo object-cover"
         draggable={false}
       />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/75 via-black/35 to-transparent"
+      />
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute text-white ${
+          compact ? 'bottom-2.5 left-2.5 max-w-[58%]' : 'bottom-5 left-5 max-w-[58%]'
+        }`}
+      >
+        <span
+          className={`block bg-[var(--color-lime)] ${compact ? 'mb-1.5 h-[2px] w-6' : 'mb-3 h-[3px] w-10'}`}
+          style={{ boxShadow: '0 0 12px var(--color-lime-glow)' }}
+        />
+        <span
+          className={`block font-heading font-bold leading-[1.12] tracking-[-0.01em] ${
+            compact ? 'text-[12px]' : 'text-[clamp(17px,4.4vw,23px)]'
+          }`}
+        >
+          {surname}
+          <br />
+          {rest}
+        </span>
+        <span className={`mt-1 block font-medium text-white/80 ${compact ? 'text-[8.5px]' : 'text-[clamp(11px,2.8vw,13.5px)]'}`}>
+          {member.role}
+        </span>
+      </span>
+    </>
+  )
+}
+
+// Карточка веера (десктоп): «карточность» — скругление, подложку и тень —
+// даёт обёртка, наведение ловит родительский .partner-card.
+function PartnerCard({ member }: { member: TeamMember }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 select-none overflow-hidden rounded-2xl bg-[#1d2022] shadow-[0_30px_60px_-18px_rgba(25,35,10,0.35)] ring-1 ring-black/[0.06]">
+      <CardFace member={member} sizes="460px" />
     </div>
   )
 }
 
-// Мобильная карточка-визитка с переворотом по тапу: лицо — фото, обратная
-// сторона — графитовая панель с регалиями (имя/роль уже есть на фото, поэтому
-// не дублируем). Обратная сторона НЕ скроллится (см. ниже, автоподгонка кегля) —
+// Мобильная карточка-визитка с переворотом по тапу: лицо — фото с именем и
+// должностью, обратная сторона — графитовая панель с регалиями. Обратная сторона НЕ скроллится (см. ниже, автоподгонка кегля) —
 // собственный скролл внутри карточки конфликтовал с обычным скроллом
 // страницы (палец «застревал» в карточке).
 interface MobilePartnerCardProps {
@@ -168,18 +215,12 @@ export function MobilePartnerCard({ member, compact = false }: MobilePartnerCard
         className="relative h-full w-full cursor-pointer outline-none transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ transformStyle: 'preserve-3d', transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
       >
-        {/* Лицевая сторона — готовая фото-визитка (как раньше) */}
+        {/* Лицевая сторона — фото с именем и должностью */}
         <div
-          className="absolute inset-0 overflow-hidden rounded-2xl bg-white shadow-[0_18px_44px_-14px_rgba(25,35,10,0.3)] ring-1 ring-black/[0.06]"
+          className="absolute inset-0 overflow-hidden rounded-2xl bg-[#1d2022] shadow-[0_18px_44px_-14px_rgba(25,35,10,0.3)] ring-1 ring-black/[0.06]"
           style={{ backfaceVisibility: 'hidden', pointerEvents: flipped ? 'none' : 'auto' }}
         >
-          <Image
-            src={member.photo!}
-            alt={`${member.name} — ${member.role}`}
-            fill
-            sizes="(max-width: 640px) 100vw, 640px"
-            className="object-cover"
-          />
+          <CardFace member={member} compact={compact} sizes={compact ? '280px' : '(max-width: 640px) 100vw, 640px'} />
           {/* Подсказка, что карточку можно перевернуть */}
           <span
             className={`pointer-events-none absolute flex items-center gap-1.5 rounded-full bg-black/50 font-medium text-white backdrop-blur-sm ${
@@ -551,7 +592,7 @@ export function PartnersSection({ variant = 'flow' }: PartnersSectionProps) {
               ref={(el) => {
                 cardsRef.current[i] = el
               }}
-              className="absolute left-1/2 top-6 w-[460px] h-[307px] -ml-[230px]"
+              className="partner-card absolute left-1/2 top-6 w-[460px] h-[307px] -ml-[230px]"
               style={{ transformOrigin: 'bottom center' }}
             >
               <PartnerCard member={member} />

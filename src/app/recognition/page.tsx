@@ -140,7 +140,7 @@ export default function RecognitionPage() {
           </RevealOnScroll>
           <RevealOnScroll delay={0.65} y={20} duration={0.7} blur={10}>
             <Link
-              href="/contacts"
+              href="/contacts?from=recognition"
               className="btn-lime-fill btn-lime-breathe mt-9 inline-flex h-12 items-center justify-center rounded-md px-7 text-sm font-semibold"
             >
               Обсудить задачу

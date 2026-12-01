@@ -5,7 +5,7 @@ import { ContactsSection } from '@/components/sections/ContactsSection'
 import { ScrollTopOnLoad } from '@/components/ui/ScrollTopOnLoad'
 import { PRACTICE_OPTIONS } from '@/constants/content/contacts'
 import { PRODUCTS } from '@/constants/content/products'
-import { getCaseBySlug, getPracticeBySlug } from '@/lib/content'
+import { getCaseBySlug, getPartnerBySlug, getPracticeBySlug } from '@/lib/content'
 import { SITE_URL } from '@/lib/site'
 
 /* ── ОТДЕЛЬНАЯ СТРАНИЦА «КОНТАКТЫ» ────────────────────────────────────────
@@ -28,7 +28,24 @@ import { SITE_URL } from '@/lib/site'
    роут валидирует заявку; сверку делаем прямо здесь, ниже. */
 
 interface ContactsPageProps {
-  searchParams: Promise<{ practice?: string; product?: string; case?: string }>
+  searchParams: Promise<{ practice?: string; product?: string; case?: string; from?: string }>
+}
+
+/* ?from= — с какой страницы пришли к форме (каталог кейсов, публикации,
+   «Признание», страница партнёра). Попадает в заявку вместе с адресом
+   страницы, а здесь — определяет, куда ведёт кнопка «назад». */
+const FROM_PAGES: Record<string, { href: string; label: string }> = {
+  cases: { href: '/cases', label: '← К кейсам' },
+  publications: { href: '/publications', label: '← К публикациям' },
+  recognition: { href: '/recognition', label: '← К признанию' },
+}
+
+function resolveFrom(from: string): { href: string; label: string } | undefined {
+  if (from.startsWith('partner-')) {
+    const partner = getPartnerBySlug(from.slice('partner-'.length))
+    return partner?.slug ? { href: `/partners/${partner.slug}`, label: '← К партнёру' } : undefined
+  }
+  return FROM_PAGES[from]
 }
 
 export const metadata: Metadata = {
@@ -41,7 +58,7 @@ export const metadata: Metadata = {
 }
 
 export default async function ContactsPage({ searchParams }: ContactsPageProps) {
-  const { practice: practiceSlug, product: productSlug, case: caseSlug } = await searchParams
+  const { practice: practiceSlug, product: productSlug, case: caseSlug, from } = await searchParams
 
   /* Резолвим параметры НА СЕРВЕРЕ, а не эффектом после гидрации: значение
      приезжает уже в первом HTML, пустая форма не мигает перед подстановкой. */
@@ -61,12 +78,17 @@ export default async function ContactsPage({ searchParams }: ContactsPageProps) 
 
   /* Куда вернуть посетителя. Пришёл со страницы практики — возвращаем на неё,
      а не на главную: это единственное, что он на сайте открывал. */
+  const fromBack = from ? resolveFrom(from) : undefined
   const backHref = caseStudy
     ? `/cases/${caseStudy.slug}`
     : practiceTitle
       ? `/practices/${practiceSlug}`
-      : '/'
-  const backLabel = caseStudy ? '← К кейсу' : practiceTitle ? '← К практике' : '← На главную'
+      : (fromBack?.href ?? '/')
+  const backLabel = caseStudy
+    ? '← К кейсу'
+    : practiceTitle
+      ? '← К практике'
+      : (fromBack?.label ?? '← На главную')
 
   return (
     <div className="relative bg-[var(--color-bg)]">

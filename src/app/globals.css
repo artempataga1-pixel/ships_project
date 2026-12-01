@@ -705,3 +705,24 @@ body {
     opacity: 0;
   }
 }
+
+/* ── Карточки партнёров: чёрно-белые → цветные при наведении ──
+   Только для мыши: на тач-устройствах наведения нет, фото сразу цветное.
+   filter анимируется на GPU и не трогает раскладку. */
+@media (hover: hover) and (pointer: fine) {
+  .partner-photo {
+    filter: grayscale(1) contrast(1.06) brightness(1.02);
+    transition: filter 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .partner-card:hover .partner-photo,
+  .partner-card:focus-within .partner-photo {
+    filter: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .partner-photo {
+    transition: none;
+  }
+}
