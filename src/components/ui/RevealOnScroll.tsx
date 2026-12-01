@@ -31,6 +31,9 @@ export function RevealOnScroll({
   const ref = useRef<HTMLDivElement>(null)
 
   useGSAP(() => {
+    // Уменьшение движения в настройках системы — блок сразу на месте
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
     // blur() — дорогой для мобильного GPU compositing, особенно когда несколько
     // reveal-блоков анимируются почти одновременно (заметный джанк на слабых
     // телефонах) — на узких экранах оставляем только fade/translate.

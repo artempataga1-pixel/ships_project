@@ -19,6 +19,19 @@ import { PRACTICE_OPTIONS } from '@/constants/content/contacts'
    отключить Telegram, достаточно удалить его переменные — код трогать не
    нужно. Нужен хотя бы один канал, иначе заявка не принимается (500). */
 
+/* Запас по времени: SMTP + Telegram с повтором укладываются в ~20 с,
+   стандартного лимита функции на Vercel могло не хватить */
+export const maxDuration = 30
+
+/* Телефон для логов: последние две цифры, остальное скрыто — персональные
+   данные заявок в логи Vercel (серверы за пределами РФ) не пишем */
+function maskPhone(digits: string): string {
+  return `+7 *** ***-**-${digits.slice(-2)}`
+}
+
+/* Лимит Telegram на одно сообщение — 4096 знаков */
+const TELEGRAM_LIMIT = 4096
+
 /* Экранирование для Telegram HTML parse_mode: достаточно &, <, >
    (порядок важен — сначала &). */
 function escapeHtml(s: string): string {
@@ -99,9 +112,28 @@ async function sendTelegram(token: string, chatId: string, text: string): Promis
 }
 
 export async function POST(request: NextRequest) {
+  /* Только JSON и только со своего сайта: обычная HTML-форма чужого сайта
+     (text/plain, без CORS-проверки) не сможет слать заявки руками посетителей */
+  const contentType = request.headers.get('content-type') ?? ''
+  if (!contentType.toLowerCase().startsWith('application/json')) {
+    return NextResponse.json({ ok: false, error: 'bad_request' }, { status: 415 })
+  }
+  const origin = request.headers.get('origin')
+  if (origin) {
+    let originHost = ''
+    try {
+      originHost = new URL(origin).host
+    } catch {}
+    if (originHost !== request.headers.get('host')) {
+      return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 })
+    }
+  }
+
   let body: Record<string, unknown>
   try {
-    body = await request.json()
+    const parsed: unknown = await request.json()
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
+    body = parsed as Record<string, unknown>
   } catch {
     return NextResponse.json({ ok: false, error: 'bad_request' }, { status: 400 })
   }
@@ -114,7 +146,9 @@ export async function POST(request: NextRequest) {
   const contactWay = typeof body.contactWay === 'string' ? body.contactWay.trim() : ''
   const source = parseSource(body.source)
   const message = typeof body.message === 'string' ? body.message.trim() : ''
-  const honeypot = typeof body.website === 'string' ? body.website.trim() : ''
+  const honeypot = typeof body.hp_note === 'string' ? body.hp_note.trim() : ''
+  /* Согласие на обработку ПДн: галочка в форме, проверяем и на сервере */
+  const consent = body.consent === true
   /* Страница, с которой ушла заявка: только путь сайта, не длиннее 300 знаков —
      иначе не показываем */
   const pageRaw = typeof body.page === 'string' ? body.page.trim() : ''
@@ -123,16 +157,12 @@ export async function POST(request: NextRequest) {
   /* Honeypot: людям поле не видно; заполнено — значит бот. Отвечаем фейковым
      успехом, чтобы не подсказывать спамеру, что его вычислили. */
   if (honeypot) {
-    console.warn('[contact] honeypot сработал, заявка отброшена')
+    console.warn(`[contact] honeypot сработал, заявка отброшена (телефон ${maskPhone(phone)})`)
     return NextResponse.json({ ok: true })
   }
 
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-  if (isRateLimited(ip)) {
-    return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
-  }
-
   const valid =
+    consent &&
     name.length > 0 &&
     name.length <= 200 &&
     phone.length === 11 &&
@@ -145,6 +175,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'validation' }, { status: 400 })
   }
 
+  /* Считаем только прошедшие проверку заявки: ошибка в поле не должна
+     съедать попытки у живого человека */
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+  if (isRateLimited(ip)) {
+    return NextResponse.json({ ok: false, error: 'rate_limited' }, { status: 429 })
+  }
+
   const token = process.env.TELEGRAM_BOT_TOKEN
   const chatIdsRaw = process.env.TELEGRAM_CHAT_IDS
   const telegramOn = Boolean(token && chatIdsRaw)
@@ -154,15 +191,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'config' }, { status: 500 })
   }
 
-  /* Резервная копия заявки в логах (Vercel → Logs) — пишем ДО отправки,
-     чтобы данные не потерялись, даже если каналы недоступны. */
-  console.log(
-    '[contact] заявка:',
-    JSON.stringify({ name, phone, email, contactWay, practice, message, page, source, ts: new Date().toISOString() }),
-  )
+  const number = leadNumber()
+  /* В логах — только служебное: номер заявки и замаскированный телефон.
+     Имя, телефон и текст обращения — персональные данные, им не место в
+     логах хостинга. */
+  console.log(`[contact] заявка ${number}, телефон ${maskPhone(phone)}`)
 
   const lead: Lead = {
-    number: leadNumber(),
+    number,
     name,
     // +7 (913) 769-73-37 — читаемо в письме и в чате
     phone: `+7 (${phone.slice(1, 4)}) ${phone.slice(4, 7)}-${phone.slice(7, 9)}-${phone.slice(9, 11)}`,
@@ -190,6 +226,7 @@ export async function POST(request: NextRequest) {
   const delivered = results.some((r) => r.status === 'fulfilled' && r.value)
 
   if (!delivered) {
+    console.error(`[contact] заявка ${number} не доставлена ни в один канал`)
     return NextResponse.json({ ok: false, error: 'delivery' }, { status: 502 })
   }
   return NextResponse.json({ ok: true })
@@ -221,17 +258,27 @@ function leadRows(lead: Lead): [string, string][] {
     ['Практика (по странице)', lead.practice || '—'],
     ['Страница', lead.page || '—'],
     ['Источник', lead.source || 'прямой заход'],
+    ['Согласие на обработку ПДн', `получено ${lead.time}, политика /privacy-policy`],
   ]
 }
 
 function telegramText(lead: Lead): string {
-  return [
-    `🔔 <b>Новая заявка ${lead.number}</b>`,
-    '',
-    ...leadRows(lead).map(([k, v]) => `<b>${k}:</b> ${escapeHtml(v)}`),
-    '',
-    `<i>${lead.time}</i>`,
-  ].join('\n')
+  const build = (l: Lead) =>
+    [
+      `🔔 <b>Новая заявка ${l.number}</b>`,
+      '',
+      ...leadRows(l).map(([k, v]) => `<b>${k}:</b> ${escapeHtml(v)}`),
+      '',
+      `<i>${l.time}</i>`,
+    ].join('\n')
+  const text = build(lead)
+  if (text.length <= TELEGRAM_LIMIT) return text
+  /* Не влезло (длинное сообщение + длинные utm-метки): укорачиваем сам текст
+     обращения — до экранирования, чтобы не разрезать &lt; пополам. Полный
+     текст остаётся в письме. */
+  const over = text.length - TELEGRAM_LIMIT + 40
+  const short = { ...lead, message: lead.message.slice(0, Math.max(0, lead.message.length - over)) + '… (полностью — в письме)' }
+  return build(short).slice(0, TELEGRAM_LIMIT)
 }
 
 /* ── Почта ── */
@@ -250,7 +297,14 @@ function mailConfig(): MailConfig | null {
   const user = process.env.SMTP_USER
   const pass = process.env.SMTP_PASS
   const to = (process.env.LEAD_EMAIL_TO ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  if (!host || !user || !pass || to.length === 0) return null
+  if (!host || !user || !pass || to.length === 0) {
+    /* Часть переменных задана, часть нет — почти наверняка опечатка в
+       настройках Vercel: почта тихо выключилась бы */
+    if (host || user || pass || to.length > 0) {
+      console.warn('[contact] почта не включена: заданы не все переменные SMTP_HOST, SMTP_USER, SMTP_PASS, LEAD_EMAIL_TO')
+    }
+    return null
+  }
   const port = Number(process.env.SMTP_PORT) || 465
   return { host, port, user, pass, from: process.env.LEAD_EMAIL_FROM || user, to }
 }
@@ -262,10 +316,12 @@ async function sendMail(cfg: MailConfig, lead: Lead): Promise<boolean> {
       host: cfg.host,
       port: cfg.port,
       secure: cfg.port === 465,
+      // На 587 — только с шифрованием, без тихого отката на открытый канал
+      requireTLS: cfg.port !== 465,
       auth: { user: cfg.user, pass: cfg.pass },
-      connectionTimeout: 8_000,
-      greetingTimeout: 8_000,
-      socketTimeout: 10_000,
+      connectionTimeout: 6_000,
+      greetingTimeout: 6_000,
+      socketTimeout: 8_000,
     })
     await transport.sendMail({
       from: { name: 'Сайт «Шумская и партнёры»', address: cfg.from },

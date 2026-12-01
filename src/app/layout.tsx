@@ -51,14 +51,37 @@ export default function RootLayout({
     <html
       lang="ru"
       className={`${manrope.variable} h-full`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Повторный заход в той же вкладке: оверлей интро прячем до первой
+            отрисовки — иначе до гидратации на экране был бы пустой фон.
+            suppressHydrationWarning у <html> — из-за этого атрибута. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('logo-intro-played')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.intro='played'}catch(e){}",
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col antialiased">
+        <a
+          href="#main"
+          data-skip-link
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-[110] focus:rounded-full focus:bg-[var(--color-lime)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#1a2200]"
+        >
+          Перейти к содержимому
+        </a>
         <LogoIntro />
         <CursorFollower />
         <LeadSourceTracker />
         <SmoothScrollProvider>
           <Header />
-          <main className="flex-1">{children}</main>
+          {/* div, а не <main>: у каждой страницы свой <main> (двойной main
+              был невалиден) */}
+          <div id="main" className="flex-1">
+            {children}
+          </div>
           <Footer />
           <MobileBottomNav />
           <FloatingContactFab />

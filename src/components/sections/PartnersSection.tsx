@@ -198,7 +198,9 @@ export function MobilePartnerCard({ member, compact = false }: MobilePartnerCard
           tabIndex={flipped ? -1 : 0}
           aria-hidden={flipped || undefined}
           className={`absolute z-10 flex items-center gap-1 rounded-full bg-[var(--color-lime)] font-semibold text-[#1a2200] shadow-[0_6px_18px_-6px_rgba(25,35,10,0.45)] transition-opacity duration-300 ${
-            compact ? 'bottom-2 right-2 px-2.5 py-1 text-[10px]' : 'bottom-3 right-3 px-3.5 py-1.5 text-xs'
+            compact
+              ? "bottom-2 right-2 px-2.5 py-1 text-[10px] before:absolute before:-inset-2.5 before:content-['']"
+              : 'bottom-3 right-3 px-3.5 py-1.5 text-xs'
           } ${flipped ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
         >
           Узнать больше
@@ -209,10 +211,14 @@ export function MobilePartnerCard({ member, compact = false }: MobilePartnerCard
         role="button"
         tabIndex={0}
         aria-pressed={flipped}
-        aria-label={`${member.name}, ${member.role}. достижения: нажмите, чтобы открыть`}
+        aria-label={
+          flipped && achievements.length > 0
+            ? `${member.name}, ${member.role}. Достижения: ${achievements.join('; ')}`
+            : `${member.name}, ${member.role}. Достижения: нажмите, чтобы открыть`
+        }
         onClick={toggle}
         onKeyDown={onKeyDown}
-        className="relative h-full w-full cursor-pointer outline-none transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="relative h-full w-full cursor-pointer rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-lime-ink)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ transformStyle: 'preserve-3d', transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
       >
         {/* Лицевая сторона — фото с именем и должностью */}
@@ -465,7 +471,12 @@ export function PartnersSection({ variant = 'flow' }: PartnersSectionProps) {
                 duration: 1.1,
                 ease: 'elastic.out(0.5, 0.3)',
                 overwrite: 'auto',
-                onComplete: () => idleTweens[j]?.resume(),
+                // killTweensOf в onEnter/onLeave убивает и покачивание —
+                // resume() убитой анимации ничего не делает, запускаем заново
+                onComplete: () => {
+                  idleTweens[j]?.kill()
+                  startWobble(other, j, positions[j].rotate)
+                },
               })
             })
           }

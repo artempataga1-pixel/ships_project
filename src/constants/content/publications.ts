@@ -284,7 +284,7 @@ export const PUBLICATIONS: Publication[] = [
       'Для собственников бизнеса и частных клиентов со сложными активами, которым нужен не узкий ответ по одной отрасли, а целостная стратегия защиты.',
     tags: ['Судебная стратегия', 'Собственники бизнеса', 'Корпоративные споры', 'Защита активов'],
     topics: ['sobstvenniki-biznesa', 'korporativnye-spory', 'zashchita-aktivov'],
-    url: 'https://nsk.dk.ru/amp/news/237186336',
+    url: 'https://nsk.dk.ru/news/237186336',
     order: 15,
     practiceIds: ['korporativnoe-pravo'],
   },

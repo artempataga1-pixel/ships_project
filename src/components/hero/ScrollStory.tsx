@@ -144,6 +144,18 @@ function StoryScene() {
 
   useStoryController({ wrapperRef, videoRefs, overlayRefs, active: true })
 
+  /* Страховка лоадера: canplaythrough может не прийти вовсе (iPad Pro в
+     альбомной ориентации не буферизует видео без жеста, медленная сеть, сбой
+     файла) — тогда герой открывается на постере, а не висит на «Загрузке» */
+  useEffect(() => {
+    if ((videoRefs.current[0]?.readyState ?? 0) >= 3) {
+      setLoaded(true)
+      return
+    }
+    const t = window.setTimeout(() => setLoaded(true), 4000)
+    return () => window.clearTimeout(t)
+  }, [])
+
   return (
     <section ref={wrapperRef} className="relative h-[100vh]">
       {/* Прибитый экран: видео-слои + оверлеи поверх */}
@@ -164,6 +176,7 @@ function StoryScene() {
             playsInline
             preload="auto"
             onCanPlayThrough={i === 0 ? () => setLoaded(true) : undefined}
+            onError={i === 0 ? () => setLoaded(true) : undefined}
             className="absolute inset-0 h-full w-full scale-[1.14] object-cover object-center"
             style={{ opacity: i === 0 ? 1 : 0 }}
           />

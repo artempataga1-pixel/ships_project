@@ -131,7 +131,7 @@ function CursorFollowerInner() {
     <div
       ref={ringRef}
       aria-hidden
-      className="pointer-events-none fixed left-0 top-0 z-[95]"
+      className="pointer-events-none fixed left-0 top-0 z-[101]"
       style={{ opacity: 0, transition: 'opacity 0.2s ease', willChange: 'transform' }}
     >
       <div

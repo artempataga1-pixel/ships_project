@@ -13,7 +13,7 @@ import { getFeaturedPublications } from '@/lib/content'
 // внутри ScrollStory. Дальше — обычные секции сайта.
 export default function Home() {
   return (
-    <>
+    <main>
       {/* Доводка скролла при загрузке с якорем ниже стори (навбар/возврат с кейса) */}
       <HomeAnchorScroll />
       <ScrollStory />
@@ -30,6 +30,6 @@ export default function Home() {
       {/* Признание — только переход: рейтинги по годам на /recognition */}
       <RecognitionTeaser />
       <ContactsSection />
-    </>
+    </main>
   )
 }

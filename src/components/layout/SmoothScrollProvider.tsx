@@ -6,13 +6,16 @@ import { gsap, ScrollTrigger } from '@/lib/gsap'
 import { useRef, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { useIsTouch } from '@/lib/useIsTouch'
+import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion'
 import type { LenisRef } from 'lenis/react'
 
 export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
   const lenisRef = useRef<LenisRef>(null)
   const pathname = usePathname()
   // На таче Lenis не монтируется вовсе — нативный скролл вместо него
-  const isTouch = useIsTouch()
+  // При «уменьшить движение» в системе — тоже нативный скролл, без инерции
+  const reducedMotion = usePrefersReducedMotion()
+  const isTouch = useIsTouch() || reducedMotion
 
   useEffect(() => {
     if (isTouch) return
@@ -78,16 +81,16 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
   }, [pathname, isTouch])
 
   // Тач: без Lenis вовсе — нативный скролл, плавность якорей через
-  // scroll-behavior:smooth в globals.css (см. useIsTouch/шаг 1 плана)
-  if (isTouch) {
-    return <>{children}</>
-  }
-
+  // scroll-behavior:smooth в globals.css (см. useIsTouch/шаг 1 плана).
+  // Lenis — соседом, а не обёрткой: isTouch становится известен только после
+  // гидратации, и смена обёртки пересоздавала бы на телефонах всё дерево
+  // страницы. root-режим публикует экземпляр в общий стор — useLenis() его видит.
   return (
-    // anchors: клики по <a href="#..."> плавно скроллят к секции;
-    // высоту header компенсирует scroll-margin-top у секций (globals.css)
-    <ReactLenis root ref={lenisRef} options={{ autoRaf: false, anchors: true }}>
+    <>
+      {/* anchors: клики по <a href="#..."> плавно скроллят к секции;
+          высоту header компенсирует scroll-margin-top у секций (globals.css) */}
+      {!isTouch && <ReactLenis root ref={lenisRef} options={{ autoRaf: false, anchors: true }} />}
       {children}
-    </ReactLenis>
+    </>
   )
 }

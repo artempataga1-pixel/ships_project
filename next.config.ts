@@ -24,7 +24,22 @@ const nextConfig: NextConfig = {
      старую версию. Сутки жёсткого кеша + неделя stale-while-revalidate:
      дубль уходит, повторный заход бесплатен, обновление доезжает за день. */
   async headers() {
+    /* Тестовый адрес Vercel не индексируется (см. src/lib/site.ts) */
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://project-yuriki.vercel.app'
+    const isTestDomain = /\.vercel\.app$/.test(new URL(siteUrl).hostname)
     return [
+      /* Базовая защита: сайт нельзя встроить во фрейм на чужой странице
+         (форма с согласием на ПДн), браузер не угадывает типы файлов,
+         чужим сайтам уходит только домен, без пути */
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          ...(isTestDomain ? [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] : []),
+        ],
+      },
       {
         source: '/video/:path*',
         headers: [

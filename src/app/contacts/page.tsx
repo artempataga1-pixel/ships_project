@@ -22,13 +22,13 @@ import { SITE_URL } from '@/lib/site'
    1537/1023), поэтому выглядит здесь ровно так же, как на главной, и
    правится в одном месте.
 
-   Заявка уходит в тот же /api/contact → Telegram: роут глобальный и от
+   Заявка уходит в тот же /api/contact (почта и/или Telegram): роут глобальный и от
    страницы-отправителя не зависит. Единственная связка — значение
    «Направление» обязано посимвольно совпасть с PRACTICE_OPTIONS, по нему
    роут валидирует заявку; сверку делаем прямо здесь, ниже. */
 
 interface ContactsPageProps {
-  searchParams: Promise<{ practice?: string; product?: string; case?: string; from?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 /* ?from= — с какой страницы пришли к форме (каталог кейсов, публикации,
@@ -58,7 +58,13 @@ export const metadata: Metadata = {
 }
 
 export default async function ContactsPage({ searchParams }: ContactsPageProps) {
-  const { practice: practiceSlug, product: productSlug, case: caseSlug, from } = await searchParams
+  const sp = await searchParams
+  /* Повторённый параметр (?from=a&from=b) приходит массивом — берём первый */
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
+  const practiceSlug = first(sp.practice)
+  const productSlug = first(sp.product)
+  const caseSlug = first(sp.case)
+  const from = first(sp.from)
 
   /* Резолвим параметры НА СЕРВЕРЕ, а не эффектом после гидрации: значение
      приезжает уже в первом HTML, пустая форма не мигает перед подстановкой. */
@@ -91,7 +97,7 @@ export default async function ContactsPage({ searchParams }: ContactsPageProps) 
       : (fromBack?.label ?? '← На главную')
 
   return (
-    <div className="relative bg-[var(--color-bg)]">
+    <main className="relative bg-[var(--color-bg)]">
       <ScrollTopOnLoad />
 
       {/* pt под фиксированную шапку (h-12 до xl, h-16 с xl) плюс воздух:
@@ -109,6 +115,6 @@ export default async function ContactsPage({ searchParams }: ContactsPageProps) 
       <div className="pt-10 md:pt-14">
         <ContactsSection initialPractice={initialPractice} initialMessage={initialMessage} standalone />
       </div>
-    </div>
+    </main>
   )
 }

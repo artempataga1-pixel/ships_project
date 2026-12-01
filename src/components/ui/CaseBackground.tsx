@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-const DESKTOP_MEDIA = '(min-width: 1024px)'
+// При «уменьшить движение» в системе — статичный постер вместо видео
+const DESKTOP_MEDIA = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)'
 
 /* --- Фоновое видео кейса: бесшовный пинг-понг (16с — вперёд + реверс,
        склеено ffmpeg, оттого loop без рывка). Тихое, автоплей.

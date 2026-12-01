@@ -702,6 +702,18 @@ export function useStoryController({ wrapperRef, videoRefs, overlayRefs, active,
     // сработает только на следующем scroll-событии, поэтому запираем сразу.
     if (!lenis && !st.released) lockAtTop()
 
+    /* Tab с клавиатуры: пока стори заперта, страница держится на нуле, и фокус
+       уходил бы на невидимые секции ниже. Фокус вышел за пределы стори (не в
+       шапку) — отпускаем стори и едем к тому, что получило фокус. */
+    const onFocusIn = (e: FocusEvent) => {
+      if (st.released) return
+      const t = e.target as HTMLElement | null
+      if (!t || !(t instanceof HTMLElement)) return
+      if (wrapper?.contains(t) || t.closest('header, [data-skip-link]')) return
+      const anchor = t.closest<HTMLElement>('section[id]') ?? t.closest<HTMLElement>('[id]')
+      exitTo(anchor?.id || 'practices')
+    }
+    window.addEventListener('focusin', onFocusIn)
     window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKey)
     window.addEventListener('touchstart', onTouchStart, { passive: true })
@@ -722,6 +734,7 @@ export function useStoryController({ wrapperRef, videoRefs, overlayRefs, active,
       st.cancelSeek?.()
       pendingFrame.forEach((_, seg) => cancelFrame(seg))
       if (st.busy) setBusy(false)
+      window.removeEventListener('focusin', onFocusIn)
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('touchstart', onTouchStart)

@@ -28,8 +28,10 @@ const trustLogos = TRUST_ORDER.map((name) => MEDIA_MENTIONS.find((m) => m.name =
 )
 
 // Плейсхолдер поля «Как удобнее связаться» — на узких экранах полный текст
-// не влезает, поэтому мобилка получает укороченный вариант.
-const MOBILE_MEDIA = '(max-width: 560px)'
+// не влезает, поэтому мобилка получает укороченный вариант. Так же на
+// ноутбуках до 1600px: поле там узкое (вёрстка в cqw), а шрифт — с нижним
+// пределом.
+const MOBILE_MEDIA = '(max-width: 560px), (min-width: 901px) and (max-width: 1599px)'
 
 const detailIcons = {
   phone: Phone,
@@ -37,10 +39,20 @@ const detailIcons = {
   address: MapPin,
 } satisfies Record<string, typeof Phone>
 
-/* Маска телефона: цифры нормализуются в +7, остальное отбрасывается —
-   та же логика, что была в прежнем виджете контактов. */
-const formatPhone = (v: string): string => {
-  const d = v.replace(/\D/g, '').slice(0, 11)
+/* Маска телефона: цифры нормализуются в +7, остальное отбрасывается.
+   Привычная запись через восьмёрку (89131234567, «8 (913) …» из автозаполнения)
+   приходит к полю как «7» + «8913…» — восьмёрку считаем кодом страны, иначе
+   последняя цифра номера терялась бы. Двенадцатая цифра после «+7 8…» —
+   признак записи через восьмёрку; номер на 8xx (Петербург 812 и т. п.)
+   набирается 11 цифрами и остаётся как есть. Полностью набранный номер
+   не на 8 лишние цифры не портят — они игнорируются. */
+const formatPhone = (v: string, prev = ''): string => {
+  let d = v.replace(/\D/g, '')
+  const prevDigits = prev.replace(/\D/g, '')
+  if (prevDigits.length === 11 && !prevDigits.startsWith('78') && d.length > 11) return prev
+  if (d.length === 12 && d.startsWith('78')) d = '7' + d.slice(2)
+  else if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1)
+  d = d.slice(0, 11)
   if (!d) return '+7'
   const n = d.startsWith('7') ? d : '7' + d
   let r = '+7'
@@ -162,7 +174,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
     const name = String(data.get('name') ?? '').trim()
     const message = String(data.get('message') ?? '').trim()
     const contactWay = String(data.get('contactWay') ?? '').trim()
-    const website = String(data.get('website') ?? '')
+    const honeypot = String(data.get('hp_note') ?? '')
     const digits = phone.replace(/\D/g, '')
 
     const nextErrors: FieldErrors = {
@@ -188,6 +200,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
+        signal: AbortSignal.timeout(35_000),
         headers: { 'Content-Type': 'application/json' },
         // page — откуда пришла заявка (страница практики, кейса, услуги):
         // сотруднику не нужно переспрашивать, что смотрел посетитель.
@@ -200,12 +213,18 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
           contactWay,
           practice,
           message,
-          website,
+          consent: true,
+          hp_note: honeypot,
           page: window.location.pathname + window.location.search,
           source: readLeadSource(),
         }),
       })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      if (!res.ok) {
+        /* Слишком много попыток подряд — «попробуйте ещё раз» тут не поможет */
+        setStatus('error')
+        setStatusMessage(res.status === 429 ? contactsContent.rateLimitedText : contactsContent.errorText)
+        return
+      }
 
       form.reset()
       /* form.reset() возвращает textarea к defaultValue, а на /contacts там
@@ -254,6 +273,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
               id="pb-name"
               name="name"
               type="text"
+              maxLength={200}
               autoComplete="name"
               placeholder="Ваше имя"
               required
@@ -282,7 +302,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
               aria-invalid={errors.phone ? 'true' : undefined}
               aria-describedby={errors.phone ? 'pb-phone-error' : undefined}
               onChange={(e) => {
-                setPhone(formatPhone(e.target.value))
+                setPhone(formatPhone(e.target.value, phone))
                 clearFieldError('phone')
               }}
             />
@@ -330,7 +350,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
           {/* Антиспам-поле: посетитель его не видит. */}
           <label className="pb-contact__honey" aria-hidden="true">
             Не заполняйте это поле
-            <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+            <input name="hp_note" type="text" tabIndex={-1} autoComplete="new-password" />
           </label>
 
           <button className="pb-contact__submit" type="submit" disabled={status === 'sending'}>

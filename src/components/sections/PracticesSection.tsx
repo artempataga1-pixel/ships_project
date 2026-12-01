@@ -369,6 +369,24 @@ export function PracticesSection() {
             },
           )
         })
+
+        /* Tab по карточкам: браузер сам прокрутил бы контейнер пина вбок
+           (scrollLeft) поверх сдвига GSAP — коллаж съезжал. Сбрасываем это и
+           доводим вертикальный скролл до точки, где карточка в центре экрана. */
+        const onFocusIn = (e: FocusEvent) => {
+          pinWrap.scrollLeft = 0
+          const st = scrollTween.scrollTrigger
+          const target = e.target as HTMLElement | null
+          if (!st || !target) return
+          const card = target.closest<HTMLElement>('[data-parallax]') ?? target
+          const cardRect = card.getBoundingClientRect()
+          const trackRect = track.getBoundingClientRect()
+          const shift = cardRect.left - trackRect.left - window.innerWidth / 2 + cardRect.width / 2
+          const top = st.start + Math.min(Math.max(shift, 0), dist())
+          window.scrollTo({ top, behavior: 'instant' })
+        }
+        track.addEventListener('focusin', onFocusIn)
+        return () => track.removeEventListener('focusin', onFocusIn)
       })
 
       // Reduced motion: без пина — обычная горизонтальная прокрутка коллажа

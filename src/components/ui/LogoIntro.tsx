@@ -4,6 +4,23 @@ import { useRef, useState, useEffect } from 'react'
 import { gsap } from '@/lib/gsap'
 import { INTRO_DONE_EVENT } from '@/lib/introGate'
 
+/* sessionStorage в Safari с запретом всех cookie (и в части приватных
+   режимов) бросает исключение — интро тогда просто играет каждый раз,
+   а не ломает сайт оверлеем, который нельзя убрать */
+const STORAGE_KEY = 'logo-intro-played'
+function wasPlayed(): boolean {
+  try {
+    return Boolean(sessionStorage.getItem(STORAGE_KEY))
+  } catch {
+    return false
+  }
+}
+function markPlayed() {
+  try {
+    sessionStorage.setItem(STORAGE_KEY, '1')
+  } catch {}
+}
+
 export function LogoIntro() {
   const [visible, setVisible] = useState(true)
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -19,15 +36,15 @@ export function LogoIntro() {
   const dismiss = () => {
     if (dismissed.current) return
     dismissed.current = true
-    tlRef.current?.progress(1)
-    sessionStorage.setItem('logo-intro-played', '1')
     setVisible(false)
+    markPlayed()
+    tlRef.current?.progress(1)
     announceDone()
   }
 
   useEffect(() => {
     // Интро проигрывается один раз за сессию
-    if (sessionStorage.getItem('logo-intro-played')) {
+    if (wasPlayed()) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- намеренный one-shot session-gate: интро раз за сессию
       setVisible(false)
       announceDone()
@@ -36,7 +53,7 @@ export function LogoIntro() {
 
     // Уважаем prefers-reduced-motion — без анимации, сразу к сайту
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      sessionStorage.setItem('logo-intro-played', '1')
+      markPlayed()
       setVisible(false)
       announceDone()
       return
@@ -90,7 +107,7 @@ export function LogoIntro() {
 
     const tl = gsap.timeline({
       onComplete: () => {
-        sessionStorage.setItem('logo-intro-played', '1')
+        markPlayed()
         setVisible(false)
         announceDone()
       },
@@ -139,6 +156,7 @@ export function LogoIntro() {
       aria-label="Логотип компании"
       aria-modal="true"
       tabIndex={-1}
+      data-logo-intro
       className="fixed inset-0 z-[100] bg-[var(--color-bg)] cursor-pointer"
       onClick={dismiss}
       onKeyDown={(e) => e.key === 'Escape' && dismiss()}
@@ -154,7 +172,7 @@ export function LogoIntro() {
       </div>
 
       <p className="absolute bottom-8 left-1/2 -translate-x-1/2 text-[var(--color-muted)] text-xs tracking-widest uppercase pointer-events-none select-none">
-        Нажмите чтобы пропустить
+        Нажмите, чтобы пропустить
       </p>
     </div>
   )

@@ -11,7 +11,7 @@ export function Footer() {
   // Вне главной «Публикации», «Кейсы» и «Контакты» — на свои страницы
   const navHref = useNavHref()
   return (
-    <footer className="border-t border-[var(--color-line)] bg-[var(--color-surface-soft)] pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <footer className="border-t border-[var(--color-line)] bg-[var(--color-surface-soft)] pb-[calc(3.5rem+env(safe-area-inset-bottom))] xl:pb-0">
       <div className="max-w-[1440px] mx-auto px-8 py-12">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-3 sm:gap-12">
           {/* Лого + описание. Иконки соцсетей (Twitter, Telegram, «Официальный
@@ -90,7 +90,7 @@ export function Footer() {
 
         {/* Копирайт + правовая информация */}
         <div className="mt-10 flex flex-col gap-4 border-t border-[var(--color-line)] pt-6 text-xs text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} Шумская и партнёры. Все права защищены.</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()} Шумская и партнёры. Все права защищены.</span>
           <nav aria-label="Правовая информация" className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link
               href="/privacy-policy"

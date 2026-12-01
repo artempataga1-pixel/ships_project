@@ -194,6 +194,12 @@ body {
   * {
     cursor: none !important;
   }
+  /* В полях ввода — обычный текстовый курсор: по одному кольцу не видно,
+     куда встанет каретка */
+  input:not([type='checkbox']):not([type='radio']):not([type='submit']),
+  textarea {
+    cursor: text !important;
+  }
 }
 
 /* Кнопка «BUTTON 3» (по мотивам CodePen Дерека Мораша) под лайм-тему.
@@ -725,4 +731,10 @@ body {
   .partner-photo {
     transition: none;
   }
+}
+
+/* Интро уже показывали в этой вкладке — оверлей скрыт до гидратации
+   (флаг ставит inline-скрипт в <head>, см. layout.tsx) */
+html[data-intro='played'] [data-logo-intro] {
+  display: none;
 }
