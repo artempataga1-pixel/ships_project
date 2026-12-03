@@ -6,6 +6,7 @@ import { LimelightNav } from '@/components/layout/LimelightNav'
 import { LogoLink } from '@/components/layout/LogoLink'
 import { handleStoryAwareAnchorClick } from '@/components/hero/useStoryController'
 import { useContactsHref } from '@/lib/useContactsHref'
+import { useClientNav } from '@/lib/useClientNav'
 
 /* Прокручена ли страница от самого верха. Подложка шапки на xl включается
    только после прокрутки: вверху (герой главной, стори, герои внутренних
@@ -26,6 +27,7 @@ function useScrolledFromTop(threshold = 8): boolean {
 export function Header() {
   // На главной — якорь к блоку, с внутренних страниц — /contacts (см. хук)
   const contactsHref = useContactsHref()
+  const clientNav = useClientNav()
   const scrolled = useScrolledFromTop()
   // z-[90] — ниже оверлея LogoIntro (z-[100]), если интро вернут
   return (
@@ -66,7 +68,10 @@ export function Header() {
             До 1280px (xl) — плавающая кнопка FloatingContactFab, эта прячется */}
         <a
           href={contactsHref}
-          onClick={(e) => handleStoryAwareAnchorClick(e, 'contacts')}
+          onClick={(e) => {
+            handleStoryAwareAnchorClick(e, 'contacts')
+            clientNav(e)
+          }}
           className="btn-lime-fill btn-outline-thin shrink-0 hidden xl:inline-flex items-center justify-center h-11 px-6 rounded-md text-sm font-semibold"
         >
           Связаться

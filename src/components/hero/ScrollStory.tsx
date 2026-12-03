@@ -224,7 +224,8 @@ function StoryScene() {
         >
           <div className="flex flex-col items-center gap-4">
             <span className="block h-px w-24 overflow-hidden bg-black/10">
-              <span className="block h-full w-1/2 animate-pulse bg-[var(--color-lime-ink)]" />
+              {/* Пульс — только пока лоадер виден: иначе невидимая анимация крутилась бы вечно */}
+              <span className={`block h-full w-1/2 bg-[var(--color-lime-ink)] ${loaded ? '' : 'animate-pulse'}`} />
             </span>
             <span className="text-xs uppercase tracking-[0.3em] text-[var(--color-muted)]">
               Загрузка

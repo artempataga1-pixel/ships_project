@@ -232,25 +232,38 @@ body {
    пульсацию внешнего лайм-свечения в состоянии покоя — привлекает взгляд
    к CTA под кейсом. При наведении анимация уступает обычному hover-эффекту
    .btn-lime-fill (заливка схлопывается так же, как у «Все кейсы»). */
+/* Свечение — готовая тень на псевдоэлементе, анимируется только opacity:
+   это считает видеокарта. Анимация самой box-shadow перерисовывала кнопку
+   60 раз в секунду бесконечно (аудит производительности 02.12.2026). */
 @keyframes btn-breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 0 var(--color-lime-glow);
+    opacity: 0;
   }
   50% {
-    box-shadow: 0 0 20px 6px var(--color-lime-glow);
+    opacity: 1;
   }
 }
 .btn-lime-breathe {
+  position: relative;
+}
+.btn-lime-breathe::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 20px 6px var(--color-lime-glow);
+  opacity: 0;
+  pointer-events: none;
   animation: btn-breathe 2.6s ease-in-out infinite;
 }
-.btn-lime-breathe:hover,
-.btn-lime-breathe:focus-visible {
+.btn-lime-breathe:hover::after,
+.btn-lime-breathe:focus-visible::after {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-lime-breathe {
+  .btn-lime-breathe::after {
     animation: none;
   }
 }

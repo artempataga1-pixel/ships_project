@@ -15,8 +15,9 @@ import { whenIntroDone } from '@/lib/introGate'
    generic-элементах aria-label невалиден по ARIA-спеке (нашлось в шаге 2.4
    через Lighthouse agentic-browsing). Без него скринридер и так читает
    исходный текст: split не удаляет и не прячет символы, просто оборачивает
-   их в span. После проигрывания split.revert() возвращает исходный DOM:
-   сотни span-ов нужны только на время анимации.
+   их в span. Разбивка — только когда блок подъезжает к экрану, после
+   проигрывания split.revert() возвращает исходный DOM: сотни span-ов нужны
+   только на время анимации.
 
    maxDuration — наша добавка к референсу. Там печатается цитата в 200 знаков,
    у нас — описание практики в 900: при жёстком stagger 0.012 текст доезжал бы
@@ -69,25 +70,35 @@ export function Typewriter({
       // aria: 'none' — см. подробное обоснование в WordReveal.tsx (шаг 2.4):
       // el может быть обычным span/div без роли, а на generic-элементах
       // aria-label из режима 'auto' невалиден по ARIA-спеке.
-      const split = new SplitText(el, { type: 'words,chars', aria: 'none' })
-      const chars = split.chars
-      if (!chars.length) {
-        split.revert()
-        return
+      //
+      // Разбивка ЛЕНИВАЯ — только когда блок подъезжает к экрану. Раньше
+      // SplitText резал текст сразу при монтировании: на /cases 39 карточек
+      // давали ~12 000 элементов-букв, страница открывалась с заметным
+      // подвисанием (аудит производительности 02.12.2026).
+      let split: SplitText | null = null
+      let chars: Element[] = []
+      const prepare = () => {
+        split = new SplitText(el, { type: 'words,chars', aria: 'none' })
+        chars = split.chars
+        if (!chars.length) {
+          split.revert()
+          split = null
+          return false
+        }
+        gsap.set(chars, { opacity: 0 })
+        return true
       }
-
-      const each = Math.min(speed, maxDuration / chars.length)
-      gsap.set(chars, { opacity: 0 })
 
       let tween: gsap.core.Tween | null = null
       const play = (extra?: gsap.TweenVars) => {
+        const each = Math.min(speed, maxDuration / chars.length)
         tween = gsap.to(chars, {
           opacity: 1,
           duration: 0.12,
           ease: 'none',
           delay,
           stagger: each,
-          onComplete: () => split.revert(),
+          onComplete: () => split?.revert(),
           ...extra,
         })
       }
@@ -109,7 +120,9 @@ export function Typewriter({
 
            IntersectionObserver не зависит от того, ЧТО сдвинуло элемент —
            он реагирует на фактическое пересечение с вьюпортом, будь то
-           скролл, resize или чужой CSS-transition. */
+           скролл, resize или чужой CSS-transition. Разбиваем сразу: панель
+           раскрывается прямо сейчас, иначе текст мигнул бы целиком. */
+        if (!prepare()) return
         io = new IntersectionObserver(
           ([entry]) => {
             if (entry.isIntersecting) {
@@ -121,15 +134,26 @@ export function Typewriter({
         )
         io.observe(el)
       } else {
+        // Готовим разбивку за полэкрана до появления (буквы прячутся, пока
+        // блок ещё ниже края — мигания нет), печать — по ScrollTrigger
         const playScroll = () => play({ scrollTrigger: { trigger: el, start: 'top 92%', once: true } })
-        cancelGate = waitForIntro ? whenIntroDone(playScroll) : (playScroll(), () => {})
+        io = new IntersectionObserver(
+          ([entry]) => {
+            if (!entry.isIntersecting) return
+            io?.disconnect()
+            if (!prepare()) return
+            cancelGate = waitForIntro ? whenIntroDone(playScroll) : (playScroll(), () => {})
+          },
+          { rootMargin: '0px 0px 50% 0px' },
+        )
+        io.observe(el)
       }
 
       return () => {
         io?.disconnect()
         cancelGate()
         tween?.kill()
-        split.revert()
+        split?.revert()
       }
     },
     { scope: ref, dependencies: [active] },

@@ -6,6 +6,7 @@ import { useActiveSection } from '@/components/layout/useActiveSection'
 import { handleStoryNavClick } from '@/components/hero/useStoryController'
 import { useFormFocus } from '@/lib/useFormFocus'
 import { useNavHref } from '@/lib/useContactsHref'
+import { useClientNav } from '@/lib/useClientNav'
 
 // Те же величины, что в LimelightNav — лампа той же формы/свечения
 const LINK_PADDING_X = 32
@@ -21,6 +22,7 @@ export function MobileBottomNav() {
   // href; подменённый «/contacts» без решётки сломал бы подсветку пункта.
   const activeIndex = useActiveSection(NAV_ITEMS)
   const navHref = useNavHref()
+  const clientNav = useClientNav()
   // Во время ввода в поле формы iOS-клавиатура двигает fixed-элементы —
   // прячем меню, чтобы оно не наезжало на поля/кнопку отправки
   const isFormFocused = useFormFocus()
@@ -102,7 +104,10 @@ export function MobileBottomNav() {
                   адресе без решётки сам выходит в no-op. */}
               <a
                 href={navHref(item.href)}
-                onClick={(e) => handleStoryNavClick(e, item.href)}
+                onClick={(e) => {
+                  handleStoryNavClick(e, item.href)
+                  clientNav(e)
+                }}
                 className={`block whitespace-nowrap rounded-full px-4 py-3 text-sm font-medium transition-colors duration-200 ${
                   i === activeIndex ? 'text-[var(--color-text)]' : 'text-[#333333]'
                 }`}

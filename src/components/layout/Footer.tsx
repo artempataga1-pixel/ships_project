@@ -6,10 +6,12 @@ import { NAV_ITEMS } from '@/constants/nav'
 import { CONTACT_INFO } from '@/constants/content/contacts'
 import { handleStoryNavClick } from '@/components/hero/useStoryController'
 import { useNavHref } from '@/lib/useContactsHref'
+import { useClientNav } from '@/lib/useClientNav'
 
 export function Footer() {
   // Вне главной «Публикации», «Кейсы» и «Контакты» — на свои страницы
   const navHref = useNavHref()
+  const clientNav = useClientNav()
   return (
     <footer className="border-t border-[var(--color-line)] bg-[var(--color-surface-soft)] pb-[calc(3.5rem+env(safe-area-inset-bottom))] xl:pb-0">
       <div className="max-w-[1440px] mx-auto px-8 py-12">
@@ -48,7 +50,10 @@ export function Footer() {
                       не имеют DOM id — клик уходит в контроллер (handleStoryNavClick). */}
                   <a
                     href={navHref(item.href)}
-                    onClick={(e) => handleStoryNavClick(e, item.href)}
+                    onClick={(e) => {
+                      handleStoryNavClick(e, item.href)
+                      clientNav(e)
+                    }}
                     className="text-sm text-[var(--color-muted)] hover:text-[var(--color-lime-ink)] transition-colors duration-200"
                     style={{ fontFamily: 'var(--font-body)' }}
                   >

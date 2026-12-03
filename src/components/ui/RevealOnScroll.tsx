@@ -57,7 +57,9 @@ export function RevealOnScroll({
       duration,
       delay,
       ease,
-      onComplete: () => gsap.set(ref.current, { clearProps: 'willChange' }),
+      // Снимаем и filter: остаточный blur(0px) держал бы отдельный слой
+      // отрисовки у каждого блока навсегда (на /cases их ~40)
+      onComplete: () => gsap.set(ref.current, { clearProps: 'willChange,filter' }),
       scrollTrigger: {
         trigger: ref.current,
         start: 'top 85%',

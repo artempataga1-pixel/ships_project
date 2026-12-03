@@ -10,6 +10,7 @@ import {
 } from '@/components/hero/useStoryController'
 import { useActiveSection } from '@/components/layout/useActiveSection'
 import { useNavHref } from '@/lib/useContactsHref'
+import { useClientNav } from '@/lib/useClientNav'
 
 // Горизонтальный padding ссылки (px-4 с двух сторон) — лампа накрывает сам текст пункта
 const LINK_PADDING_X = 32
@@ -23,6 +24,8 @@ export function LimelightNav({ items }: { items: NavItem[] }) {
   const activeIndex = useActiveSection(items)
   // Вне главной «Публикации», «Кейсы» и «Контакты» — на свои страницы (useNavHref)
   const navHref = useNavHref()
+  // Переход на другую страницу — роутером, без перезагрузки сайта
+  const clientNav = useClientNav()
   const [lamp, setLamp] = useState<{ x: number; width: number } | null>(null)
   // Первый замер рисуем без transition — иначе лампа «переезжает» из нуля при загрузке
   const [isReady, setIsReady] = useState(false)
@@ -110,7 +113,10 @@ export function LimelightNav({ items }: { items: NavItem[] }) {
                 край экрана. */}
             <a
               href={navHref(item.href)}
-              onClick={(e) => handleClick(e, item)}
+              onClick={(e) => {
+                handleClick(e, item)
+                clientNav(e)
+              }}
               className={`block whitespace-nowrap rounded-full px-2 py-1.5 text-[15px] font-medium transition-colors duration-200 min-[1440px]:px-4 ${
                 i === targetIndex
                   ? 'text-[var(--color-text)]'
