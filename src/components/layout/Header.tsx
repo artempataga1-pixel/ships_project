@@ -6,7 +6,7 @@ import { LimelightNav } from '@/components/layout/LimelightNav'
 import { LogoLink } from '@/components/layout/LogoLink'
 import { handleStoryAwareAnchorClick } from '@/components/hero/useStoryController'
 import { useContactsHref } from '@/lib/useContactsHref'
-import { useClientNav } from '@/lib/useClientNav'
+import { useClientNav, usePrefetchSectionPages } from '@/lib/useClientNav'
 
 /* Прокручена ли страница от самого верха. Подложка шапки на xl включается
    только после прокрутки: вверху (герой главной, стори, герои внутренних
@@ -28,6 +28,7 @@ export function Header() {
   // На главной — якорь к блоку, с внутренних страниц — /contacts (см. хук)
   const contactsHref = useContactsHref()
   const clientNav = useClientNav()
+  usePrefetchSectionPages()
   const scrolled = useScrolledFromTop()
   // z-[90] — ниже оверлея LogoIntro (z-[100]), если интро вернут
   return (

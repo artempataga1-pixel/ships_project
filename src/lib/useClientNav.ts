@@ -1,6 +1,28 @@
 'use client'
 
+import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+
+/* Отдельные страницы разделов из меню. У next/link предзагрузка встроена,
+   у наших <a> её нет — без неё первый переход ждал данные страницы из сети
+   (на живом сайте до ~1,5 с вместо ~0,4 с). */
+const SECTION_PAGES = ['/cases', '/publications', '/recognition', '/contacts']
+
+/* Тихая предзагрузка разделов меню, когда браузер свободен — после того как
+   страница открылась и отыграла первые анимации. Вызывается один раз, в шапке. */
+export function usePrefetchSectionPages() {
+  const router = useRouter()
+  useEffect(() => {
+    const run = () => SECTION_PAGES.forEach((href) => router.prefetch(href))
+    // Safari до 18 не знает requestIdleCallback — там обычный таймер
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: 4000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const t = setTimeout(run, 2500)
+    return () => clearTimeout(t)
+  }, [router])
+}
 
 /* Пункты меню (шапка, футер, нижнее мобильное меню) и «Связаться» — обычные
    <a>, чтобы якорные клики на главной перехватывали Lenis и контроллер стори.
