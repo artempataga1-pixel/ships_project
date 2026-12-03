@@ -704,15 +704,35 @@ export function useStoryController({ wrapperRef, videoRefs, overlayRefs, active,
 
     /* Tab с клавиатуры: пока стори заперта, страница держится на нуле, и фокус
        уходил бы на невидимые секции ниже. Фокус вышел за пределы стори (не в
-       шапку) — отпускаем стори и едем к тому, что получило фокус. */
+       шапку) — отпускаем стори и едем к тому, что получило фокус.
+
+       ТОЛЬКО сразу после нажатия Tab. Любой другой фокус — клик по заставке
+       с логотипом («Нажмите, чтобы пропустить»), возврат в окно браузера,
+       программный focus() — стори отпускать не должен: иначе страница
+       перепрыгивала к «Практикам» мимо трёх полок (регрессия 03.12.2026). */
+    let tabbedAt = -Infinity
+    const onTabKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') tabbedAt = performance.now()
+    }
     const onFocusIn = (e: FocusEvent) => {
       if (st.released) return
+      if (performance.now() - tabbedAt > 500) return
       const t = e.target as HTMLElement | null
       if (!t || !(t instanceof HTMLElement)) return
-      if (wrapper?.contains(t) || t.closest('header, [data-skip-link]')) return
-      const anchor = t.closest<HTMLElement>('section[id]') ?? t.closest<HTMLElement>('[id]')
-      exitTo(anchor?.id || 'practices')
+      if (wrapper?.contains(t) || t.closest('header, [data-skip-link], [data-logo-intro]')) return
+      // Отпускаем стори без своего скролла и фокусируем элемент заново: теперь
+      // его доведёт до экрана браузер или обработчик секции (коллаж практик
+      // сам считает позицию карточки внутри пина). Плавный exitTo к началу
+      // секции перебивал этот скролл, и карточка оставалась за краем.
+      st.released = true
+      st.leftStory = false
+      lenis?.start()
+      requestAnimationFrame(() => {
+        t.blur()
+        t.focus()
+      })
     }
+    window.addEventListener('keydown', onTabKey, true)
     window.addEventListener('focusin', onFocusIn)
     window.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKey)
@@ -734,6 +754,7 @@ export function useStoryController({ wrapperRef, videoRefs, overlayRefs, active,
       st.cancelSeek?.()
       pendingFrame.forEach((_, seg) => cancelFrame(seg))
       if (st.busy) setBusy(false)
+      window.removeEventListener('keydown', onTabKey, true)
       window.removeEventListener('focusin', onFocusIn)
       window.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKey)
