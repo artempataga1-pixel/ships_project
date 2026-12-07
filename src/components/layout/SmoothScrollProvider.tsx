@@ -1,9 +1,10 @@
 'use client'
 
-import { ReactLenis } from 'lenis/react'
+import { LenisContext, ReactLenis } from 'lenis/react'
+import type Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import { gsap, ScrollTrigger } from '@/lib/gsap'
-import { useRef, useEffect } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useIsTouch } from '@/lib/useIsTouch'
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion'
@@ -80,17 +81,36 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     return () => clearTimeout(id)
   }, [pathname, isTouch])
 
+  // Экземпляр Lenis — в состояние провайдера: ref-колбэк вызывается при каждом
+  // обновлении хэндла ReactLenis (создание/уничтожение экземпляра).
+  const [lenis, setLenis] = useState<Lenis | undefined>(undefined)
+  const setLenisRef = useCallback((handle: LenisRef | null) => {
+    lenisRef.current = handle
+    setLenis(handle?.lenis)
+  }, [])
+  const lenisContext = useMemo(
+    () => (lenis ? { lenis, addCallback: () => {}, removeCallback: () => {} } : null),
+    [lenis],
+  )
+
   // Тач: без Lenis вовсе — нативный скролл, плавность якорей через
   // scroll-behavior:smooth в globals.css (см. useIsTouch/шаг 1 плана).
   // Lenis — соседом, а не обёрткой: isTouch становится известен только после
   // гидратации, и смена обёртки пересоздавала бы на телефонах всё дерево
-  // страницы. root-режим публикует экземпляр в общий стор — useLenis() его видит.
+  // страницы.
+  //
+  // Экземпляр раздаём своим LenisContext, а не через root-стор lenis/react:
+  // стор подписывается в useEffect и теряет обновление, если компонент
+  // смонтировался в том же коммите, в котором стор получил экземпляр. Так
+  // контроллер стори оставался без Lenis, не мог его остановить, и скролл
+  // трекпадом уезжал к «Практикам», а потом отскакивал обратно (03.12.2026).
+  // Провайдер стоит всегда — дерево страницы не пересоздаётся.
   return (
     <>
       {/* anchors: клики по <a href="#..."> плавно скроллят к секции;
           высоту header компенсирует scroll-margin-top у секций (globals.css) */}
-      {!isTouch && <ReactLenis root ref={lenisRef} options={{ autoRaf: false, anchors: true }} />}
-      {children}
+      {!isTouch && <ReactLenis root ref={setLenisRef} options={{ autoRaf: false, anchors: true }} />}
+      <LenisContext.Provider value={lenisContext}>{children}</LenisContext.Provider>
     </>
   )
 }
