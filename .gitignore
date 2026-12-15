@@ -43,3 +43,9 @@ next-env.d.ts
 .claude/worktrees/
 
 .vercel
+
+# Сборка для Reg.ru (scripts/build-regru.sh)
+/regru-build
+/regru-build.zip
+# Пароли почты для заявок — только на хостинге
+deploy/regru/api/lead-config.php

@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
+/* STATIC_EXPORT=1 — сборка готовыми HTML-файлами для хостинга Reg.ru (там нет
+   Node.js): scripts/build-regru.sh. Заголовки и редиректы ниже в такой сборке
+   не работают — их дублирует deploy/regru/.htaccess, картинки отдаются как
+   есть, а форму заявок принимает deploy/regru/api/contact.php. */
+const STATIC_EXPORT = process.env.STATIC_EXPORT === '1'
+
 const nextConfig: NextConfig = {
+  ...(STATIC_EXPORT ? { output: 'export' as const } : {}),
   experimental: {
     viewTransition: true,
   },
@@ -9,6 +16,7 @@ const nextConfig: NextConfig = {
     // В Next 16 список обязателен. 90 — для портретов партнёров (крупно на
     // персональной странице, на 75 лицо заметно мылится).
     qualities: [75, 90],
+    unoptimized: STATIC_EXPORT,
   },
   /* Кеш для тяжёлой статики.
 
@@ -23,7 +31,10 @@ const nextConfig: NextConfig = {
      файла (story1.mp4 переснят 18.08.2026) — вечный кеш оставил бы у людей
      старую версию. Сутки жёсткого кеша + неделя stale-while-revalidate:
      дубль уходит, повторный заход бесплатен, обновление доезжает за день. */
-  async headers() {
+  ...(STATIC_EXPORT ? {} : { headers, redirects }),
+};
+
+async function headers() {
     /* Тестовый адрес Vercel не индексируется (см. src/lib/site.ts) */
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://project-yuriki.vercel.app'
     const isTestDomain = /\.vercel\.app$/.test(new URL(siteUrl).hostname)
@@ -68,13 +79,14 @@ const nextConfig: NextConfig = {
         ],
       },
     ]
-  },
-  /* Шаг 1.5: раздел «Практики» переехал с шести выдуманных направлений на пять
+}
+
+/* Шаг 1.5: раздел «Практики» переехал с шести выдуманных направлений на пять
      реальных практик заказчика. Старые слаги проиндексированы и могут быть в
      чужих ссылках — отдаём 301 на ближайшее по смыслу новое направление.
      Уголовная защита и IP отдельными практиками у фирмы не идут — эти два
      ведём на раздел «Практики» целиком. */
-  async redirects() {
+async function redirects() {
     return [
       { source: '/practices/bankruptcy', destination: '/practices/bankrotstvo', permanent: true },
       { source: '/practices/corporate-law', destination: '/practices/korporativnoe-pravo', permanent: true },
@@ -89,7 +101,6 @@ const nextConfig: NextConfig = {
       { source: '/cases/subsidiarnaya-otvetstvennost', destination: '/cases', permanent: true },
       { source: '/cases/nalogovyy-spor', destination: '/cases', permanent: true },
     ]
-  },
-};
+}
 
 export default nextConfig;

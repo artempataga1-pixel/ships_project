@@ -18,3 +18,6 @@ export default function robots(): MetadataRoute.Robots {
     sitemap: `${SITE_URL}/sitemap.xml`,
   }
 }
+
+// Статическая сборка для Reg.ru (output: export) требует явного force-static
+export const dynamic = 'force-static'

@@ -42,3 +42,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [...staticRoutes, ...practiceRoutes, ...partnerRoutes, ...caseRoutes]
 }
+
+// Статическая сборка для Reg.ru (output: export) требует явного force-static
+export const dynamic = 'force-static'

@@ -1,0 +1,81 @@
+# Сайт «Шумская и партнёры» на хостинге Reg.ru — статическая сборка Next.js
+# (scripts/build-regru.sh). Здесь то, что на Vercel делает next.config.ts:
+# заголовки, кеш, редиректы, адреса страниц без .html и приём заявок.
+
+Options -Indexes
+DirectoryIndex index.html
+DirectorySlash Off
+ErrorDocument 404 /404.html
+AddDefaultCharset utf-8
+
+<IfModule mod_mime.c>
+  AddType video/mp4 .mp4
+  AddType image/webp .webp
+  AddType image/avif .avif
+  AddType image/svg+xml .svg
+  AddType text/x-component .txt
+</IfModule>
+
+# .txt выше — данные переходов Next.js; robots.txt остаётся обычным текстом
+<Files "robots.txt">
+  ForceType text/plain
+</Files>
+
+# Настройки почты для заявок — не отдаём наружу
+<Files "lead-config.php">
+  Require all denied
+</Files>
+<FilesMatch "^lead-config\.example\.php$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Тяжёлая статика: сутки жёсткого кеша + неделя stale-while-revalidate
+  # (ролики переснимают, не меняя имени файла — вечный кеш нельзя)
+  <FilesMatch "\.(mp4|jpg|jpeg|png|webp|avif|svg|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+  </FilesMatch>
+  # Сборочные файлы Next.js с хешем в имени — навсегда
+  <If "%{REQUEST_URI} =~ m#^/_next/static/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  # HTML и данные переходов — всегда свежие
+  <FilesMatch "\.(html|txt)$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml text/plain text/x-component
+</IfModule>
+
+RewriteEngine On
+
+# Домен без www (http → https включается в панели хостинга вместе с SSL)
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+
+# Старые адреса практик и демо-кейсов (как redirects() в next.config.ts)
+RewriteRule ^practices/bankruptcy/?$ /practices/bankrotstvo [R=301,L]
+RewriteRule ^practices/corporate-law/?$ /practices/korporativnoe-pravo [R=301,L]
+RewriteRule ^practices/arbitration/?$ /practices/sudebnye-spory [R=301,L]
+RewriteRule ^practices/tax/?$ /practices/sudebnye-spory [R=301,L]
+RewriteRule ^practices/criminal-defense/?$ /#practices [R=301,L,NE]
+RewriteRule ^practices/ip-brands/?$ /#practices [R=301,L,NE]
+RewriteRule ^cases/(zashchita-developera|mezhdunarodnyy-arbitrazh|subsidiarnaya-otvetstvennost|nalogovyy-spor)/?$ /cases [R=301,L]
+
+# Заявки с формы
+RewriteRule ^api/contact/?$ /api/contact.php [L]
+
+# Хвостовой слэш → адрес без него
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+# /recognition → recognition.html
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+?)/?$ /$1.html [L]
