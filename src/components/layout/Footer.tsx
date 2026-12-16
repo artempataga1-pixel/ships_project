@@ -9,14 +9,7 @@ import { useNavHref } from '@/lib/useContactsHref'
 import { useClientNav } from '@/lib/useClientNav'
 import { CookieSettingsButton } from '@/components/legal/CookieConsent'
 
-/* Правовые документы (заказчик, 16.12.2026) — в подвале каждой страницы */
-const LEGAL_LINKS: [string, string][] = [
-  ['/privacy-policy', 'Политика конфиденциальности'],
-  ['/cookie-policy', 'Политика cookie'],
-  ['/personal-data-consent', 'Согласие на обработку персональных данных'],
-  ['/marketing-consent', 'Согласие на рассылку'],
-  ['/terms', 'Пользовательское соглашение'],
-]
+import { LEGAL_FILES, legalFileLinkProps } from '@/constants/content/legal-docs'
 
 export function Footer() {
   // Вне главной «Публикации», «Кейсы» и «Контакты» — на свои страницы
@@ -107,15 +100,22 @@ export function Footer() {
         <div className="mt-10 flex flex-col gap-4 border-t border-[var(--color-line)] pt-6 text-xs text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between">
           <span suppressHydrationWarning>© {new Date().getFullYear()} Шумская и партнёры. Все права защищены.</span>
           <nav aria-label="Правовая информация" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {LEGAL_LINKS.map(([href, label]) => (
-              <Link
-                key={href}
-                href={href}
+            {/* Документы заказчика — прямо файлы Word (legal-docs.ts) */}
+            {LEGAL_FILES.map((doc) => (
+              <a
+                key={doc.href}
+                {...legalFileLinkProps(doc)}
                 className="hover:text-[var(--color-lime-ink)] transition-colors duration-200"
               >
-                {label}
-              </Link>
+                {doc.short}
+              </a>
             ))}
+            <Link
+              href="/terms"
+              className="hover:text-[var(--color-lime-ink)] transition-colors duration-200"
+            >
+              Пользовательское соглашение
+            </Link>
             {/* «Настройки файлов cookie» — обязательна по политике cookie (п. 6.4) */}
             <CookieSettingsButton className="cursor-pointer hover:text-[var(--color-lime-ink)] transition-colors duration-200" />
           </nav>

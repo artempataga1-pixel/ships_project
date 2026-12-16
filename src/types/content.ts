@@ -305,23 +305,3 @@ export interface LegalDocument {
   intro?: string
   sections: LegalSection[]
 }
-
-/* Документы заказчика от 16.12.2026 (политики и согласия) — дословно из .docx,
-   см. src/constants/content/legal-docs.ts. Блоки идут в порядке документа:
-   h — раздел «1.», p — пункт «1.1.» или абзац без номера, li — элемент списка
-   к предыдущему пункту, table — таблица (строка короче шапки = подзаголовок). */
-export type LegalBlock =
-  | { t: 'h'; n: string; text: string }
-  | { t: 'p'; n?: string; text: string }
-  | { t: 'li'; text: string }
-  | { t: 'table'; rows: string[][] }
-
-export interface LegalDoc {
-  slug: string
-  title: string
-  // «УТВЕРЖДЕНО» и кем/когда
-  approved: string[]
-  // «Дата последнего изменения» / «Предыдущие редакции»
-  revision: string[][]
-  blocks: LegalBlock[]
-}

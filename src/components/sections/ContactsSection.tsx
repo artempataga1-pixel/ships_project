@@ -18,6 +18,12 @@ import { getPracticeBySlug } from '@/lib/content'
 import { readLeadSource } from '@/lib/lead-source'
 import './contacts-section.css'
 import { contactsContent } from './contacts-content'
+import {
+  MARKETING_CONSENT_FILE,
+  PERSONAL_DATA_CONSENT_FILE,
+  PRIVACY_POLICY_FILE,
+  legalFileLinkProps,
+} from '@/constants/content/legal-docs'
 
 /* Логотипы блока «Профессиональное признание и публикации» — состав и порядок
    «по значимости» из аудита заказчика 05.11.2026. Рисуются mask-image: чёрный
@@ -378,11 +384,11 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
             />
             <span>
               Даю{' '}
-              <a href="/personal-data-consent" target="_blank" rel="noopener noreferrer">
+              <a {...legalFileLinkProps(PERSONAL_DATA_CONSENT_FILE)}>
                 согласие на обработку персональных данных
               </a>{' '}
               и подтверждаю, что ознакомлен(а) с{' '}
-              <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">
+              <a {...legalFileLinkProps(PRIVACY_POLICY_FILE)}>
                 Политикой конфиденциальности
               </a>
               {errors.consent && (
@@ -402,7 +408,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
             />
             <span>
               Согласен(на) получать{' '}
-              <a href="/marketing-consent" target="_blank" rel="noopener noreferrer">
+              <a {...legalFileLinkProps(MARKETING_CONSENT_FILE)}>
                 информационную и рекламную рассылку
               </a>{' '}
               (необязательно)

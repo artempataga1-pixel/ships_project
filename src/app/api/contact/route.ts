@@ -262,10 +262,10 @@ function leadRows(lead: Lead): [string, string][] {
     ['Практика (по странице)', lead.practice || '—'],
     ['Страница', lead.page || '—'],
     ['Источник', lead.source || 'прямой заход'],
-    ['Согласие на обработку ПДн', `получено ${lead.time} (редакция № 1 от 16.12.2026, /personal-data-consent)`],
+    ['Согласие на обработку ПДн', `получено ${lead.time} (редакция № 1 от 16.12.2026, /docs/personal-data-consent.docx)`],
     [
       'Согласие на рассылку',
-      lead.marketingConsent ? `получено ${lead.time} (редакция № 1 от 16.12.2026, /marketing-consent)` : 'не дано',
+      lead.marketingConsent ? `получено ${lead.time} (редакция № 1 от 16.12.2026, /docs/marketing-consent.docx)` : 'не дано',
     ],
   ]
 }

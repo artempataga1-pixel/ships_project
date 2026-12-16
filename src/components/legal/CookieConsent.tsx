@@ -1,9 +1,9 @@
 'use client'
 
-import Link from 'next/link'
 import Script from 'next/script'
 import { useEffect, useState } from 'react'
 import { whenIntroDone } from '@/lib/introGate'
+import { COOKIE_POLICY_FILE, legalFileLinkProps } from '@/constants/content/legal-docs'
 
 /* Баннер согласия на cookie — как его описывает Политика в отношении обработки
    файлов cookie (разд. 6) и Политика конфиденциальности (п. 12.4):
@@ -114,9 +114,9 @@ export function CookieConsent() {
           <p className="mt-2 text-sm leading-relaxed text-[var(--color-muted)]">
             Технические cookie нужны для работы сайта. Статистические помогают понять, как улучшить сайт, — их
             включаем только с вашего согласия. Подробнее — в{' '}
-            <Link href="/cookie-policy" className="underline underline-offset-2 hover:text-[var(--color-lime-ink)]">
+            <a {...legalFileLinkProps(COOKIE_POLICY_FILE)} className="underline underline-offset-2 hover:text-[var(--color-lime-ink)]">
               Политике в отношении обработки файлов cookie
-            </Link>
+            </a>
             .
           </p>
 

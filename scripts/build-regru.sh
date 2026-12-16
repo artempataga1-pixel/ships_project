@@ -29,6 +29,9 @@ fi
 STATIC_EXPORT=1 NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-https://shumskaya.pro}" npx next build
 
 cp -R deploy/regru/. out/
+# Права для веб-сервера хостинга: файлы 644, папки 755 (файлы, скопированные
+# с правами только для владельца, отдавались бы с ошибкой 403)
+find out -type d -exec chmod 755 {} + && find out -type f -exec chmod 644 {} +
 rm -rf "$OUT" "$OUT.zip"
 mkdir -p "$(dirname "$OUT")"
 cp -R out "$OUT"
