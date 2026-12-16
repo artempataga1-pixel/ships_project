@@ -149,6 +149,8 @@ export async function POST(request: NextRequest) {
   const honeypot = typeof body.hp_note === 'string' ? body.hp_note.trim() : ''
   /* Согласие на обработку ПДн: галочка в форме, проверяем и на сервере */
   const consent = body.consent === true
+  // Согласие на рассылку — отдельное, необязательное
+  const marketingConsent = body.marketingConsent === true
   /* Страница, с которой ушла заявка: только путь сайта, не длиннее 300 знаков —
      иначе не показываем */
   const pageRaw = typeof body.page === 'string' ? body.page.trim() : ''
@@ -209,6 +211,7 @@ export async function POST(request: NextRequest) {
     page: page ? decodeURIComponentSafe(page) : '',
     source: formatSource(source),
     time: `${formatMoscowTime()} (МСК)`,
+    marketingConsent,
   }
 
   const jobs: Promise<boolean>[] = []
@@ -245,6 +248,7 @@ interface Lead {
   page: string
   source: string
   time: string
+  marketingConsent: boolean
 }
 
 /* Поля заявки по порядку: подпись и значение («—», если пусто) */
@@ -258,7 +262,11 @@ function leadRows(lead: Lead): [string, string][] {
     ['Практика (по странице)', lead.practice || '—'],
     ['Страница', lead.page || '—'],
     ['Источник', lead.source || 'прямой заход'],
-    ['Согласие на обработку ПДн', `получено ${lead.time}, политика /privacy-policy`],
+    ['Согласие на обработку ПДн', `получено ${lead.time} (редакция № 1 от 16.12.2026, /personal-data-consent)`],
+    [
+      'Согласие на рассылку',
+      lead.marketingConsent ? `получено ${lead.time} (редакция № 1 от 16.12.2026, /marketing-consent)` : 'не дано',
+    ],
   ]
 }
 

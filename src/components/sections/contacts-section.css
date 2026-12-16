@@ -282,17 +282,23 @@
   opacity: 0.72;
 }
 
-/* Согласие на обработку ПДн (152-ФЗ). */
+/* Согласия (16.12.2026): на обработку ПДн — обязательное, на рассылку —
+   отдельное и необязательное. Две строки вместо одной — поэтому шире и
+   плотнее, чтобы форма не налезала на ряд «Профессиональное признание». */
 .pb-contact__consent {
   display: flex;
-  width: 86%;
-  margin: 0.45cqw auto 0;
+  width: 96%;
+  margin: 0.4cqw auto 0;
   align-items: flex-start;
-  gap: 0.55cqw;
+  gap: 0.5cqw;
   color: var(--pb-soft);
-  font-size: max(11px, 0.7cqw);
-  line-height: 1.42;
+  font-size: max(10.5px, 0.64cqw);
+  line-height: 1.32;
   cursor: pointer;
+}
+
+.pb-contact__consent + .pb-contact__consent {
+  margin-top: 0.22cqw;
 }
 
 .pb-contact__consent input {
@@ -547,7 +553,21 @@
 }
 
 /* Ноутбуки и планшеты: сохраняем исходную композицию до 901 px. */
+/* 901–1279px: кегль упирается в минимум (11px), и форма с двумя согласиями
+   выходит выше, чем на широком экране, — поднимаем её и уплотняем, чтобы
+   не налезала на ряд «Профессиональное признание» */
+@media (max-width: 1279px) and (min-width: 901px) {
+  .pb-contact__form {
+    top: 37.5%;
+    gap: 0.5cqw;
+  }
+}
+
 @media (max-width: 1100px) and (min-width: 901px) {
+  .pb-contact__form {
+    top: 36.4%;
+  }
+
   .pb-contact__detail a:not(.pb-contact__map-link),
   .pb-contact__detail strong {
     font-weight: 650;

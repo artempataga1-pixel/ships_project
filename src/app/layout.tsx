@@ -8,6 +8,7 @@ import { FloatingContactFab } from "@/components/layout/FloatingContactFab";
 import { LeadSourceTracker } from "@/components/layout/LeadSourceTracker";
 import { LogoIntro } from "@/components/ui/LogoIntro";
 import { CursorFollower } from "@/components/ui/CursorFollower";
+import { CookieConsent } from "@/components/legal/CookieConsent";
 import "./globals.css";
 
 // Единый шрифт сайта — Manrope. Google Fonts отдаёт диапазон 200–800,
@@ -86,6 +87,7 @@ export default function RootLayout({
           <MobileBottomNav />
           <FloatingContactFab />
         </SmoothScrollProvider>
+        <CookieConsent />
       </body>
     </html>
   );

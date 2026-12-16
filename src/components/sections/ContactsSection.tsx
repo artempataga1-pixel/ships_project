@@ -110,6 +110,9 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
   const [phone, setPhone] = useState('+7')
   const [practice, setPractice] = useState(initialPractice ?? '')
   const [consent, setConsent] = useState(false)
+  // Согласие на рассылку — отдельное и необязательное (ст. 18 ФЗ «О рекламе»):
+  // без него заявка уходит как обычно
+  const [marketingConsent, setMarketingConsent] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [statusMessage, setStatusMessage] = useState('')
@@ -214,6 +217,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
           practice,
           message,
           consent: true,
+          marketingConsent,
           hp_note: honeypot,
           page: window.location.pathname + window.location.search,
           source: readLeadSource(),
@@ -233,6 +237,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
       if (messageRef.current) messageRef.current.value = ''
       setPhone('+7')
       setConsent(false)
+      setMarketingConsent(false)
       setErrors({})
       setStatus('success')
       setStatusMessage(contactsContent.successText)
@@ -372,15 +377,35 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
               }}
             />
             <span>
-              {contactsContent.consentLabel}{' '}
-              <a href="/privacy-policy#consent" target="_blank" rel="noopener noreferrer">
-                (политика обработки ПДн)
+              Даю{' '}
+              <a href="/personal-data-consent" target="_blank" rel="noopener noreferrer">
+                согласие на обработку персональных данных
+              </a>{' '}
+              и подтверждаю, что ознакомлен(а) с{' '}
+              <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">
+                Политикой конфиденциальности
               </a>
               {errors.consent && (
                 <span className="pb-contact__consent-error" id="pb-consent-error">
                   {contactsContent.fieldErrors.consent}
                 </span>
               )}
+            </span>
+          </label>
+
+          <label className="pb-contact__consent">
+            <input
+              type="checkbox"
+              name="marketingConsent"
+              checked={marketingConsent}
+              onChange={(e) => setMarketingConsent(e.target.checked)}
+            />
+            <span>
+              Согласен(на) получать{' '}
+              <a href="/marketing-consent" target="_blank" rel="noopener noreferrer">
+                информационную и рекламную рассылку
+              </a>{' '}
+              (необязательно)
             </span>
           </label>
 

@@ -69,6 +69,8 @@ $contactWay = str_field($body, 'contactWay');
 $message = str_field($body, 'message');
 $honeypot = str_field($body, 'hp_note');
 $consent = ($body['consent'] ?? null) === true;
+// Согласие на рассылку — отдельное, необязательное
+$marketingConsent = ($body['marketingConsent'] ?? null) === true;
 $pageRaw = str_field($body, 'page');
 $page = (strpos($pageRaw, '/') === 0 && strpos($pageRaw, '//') !== 0 && mb_len($pageRaw) <= 300) ? $pageRaw : '';
 
@@ -147,7 +149,8 @@ $rows[] = ['Сообщение', $message !== '' ? $message : '—'];
 $rows[] = ['Практика (по странице)', $practice !== '' ? $practice : '—'];
 $rows[] = ['Страница', $page !== '' ? rawurldecode($page) : '—'];
 $rows[] = ['Источник', $sourceText !== '' ? $sourceText : 'прямой заход'];
-$rows[] = ['Согласие на обработку ПДн', "получено $time, политика /privacy-policy"];
+$rows[] = ['Согласие на обработку ПДн', "получено $time (редакция № 1 от 16.12.2026, /personal-data-consent)"];
+$rows[] = ['Согласие на рассылку', $marketingConsent ? "получено $time (редакция № 1 от 16.12.2026, /marketing-consent)" : 'не дано'];
 
 $h = function (string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');

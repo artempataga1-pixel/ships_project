@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
-import { LegalPage } from '@/components/legal/LegalPage'
-import { PRIVACY_POLICY } from '@/constants/content/legal'
+import { LegalDocPage } from '@/components/legal/LegalDocPage'
+import { PRIVACY_POLICY_DOC } from '@/constants/content/legal-docs'
+import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Политика обработки персональных данных — Шумская и партнёры',
+  title: 'Политика конфиденциальности — Шумская и партнёры',
   description:
-    'Условия обработки персональных данных на сайте юридической компании «Шумская и партнёры».',
+    'Цели, порядок и условия обработки персональных данных на сайте shumskaya.pro, меры по их защите и права субъектов персональных данных.',
+  alternates: { canonical: `${SITE_URL}/privacy-policy` },
 }
 
 export default function PrivacyPolicyPage() {
-  return <LegalPage doc={PRIVACY_POLICY} />
+  return <LegalDocPage doc={PRIVACY_POLICY_DOC} />
 }
