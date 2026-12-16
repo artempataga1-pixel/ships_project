@@ -63,6 +63,18 @@ export function LogoIntro() {
     const overlay = overlayRef.current
     if (!logo || !overlay) return
 
+    /* Страховка из globals.css убирает оверлей сама через 4 с. Скрипт пришёл
+       поздно (медленная сеть) — сайт уже открыт, интро не показываем.
+       Успел — отодвигаем страховку на 8 с от загрузки: интро (~3 с) закончится
+       раньше, а если таймлайн почему-то встанет, экран всё равно откроется. */
+    if (performance.now() > 3500) {
+      markPlayed()
+      setVisible(false)
+      announceDone()
+      return
+    }
+    overlay.style.animationDelay = '8s'
+
     // Финальная цель — реальный логотип в хедере (data-header-logo на Link).
     // Позицию замеряем ЛЕНИВО, в момент старта перелёта (фаза 2): к тому времени
     // весь CSS/layout уже применён. Замер на mount в dev ловит недоформированную

@@ -339,11 +339,12 @@ body {
    повторном визите он мигал бы собранным, пропадал и собирался заново.
    data-hero-pending снимает useHeroAssembly, как только выставит своё исходное
    состояние (или решит не анимировать). Страховка: если JS так и не отработал,
-   через 12 с текст проявляется сам. На reduced-motion не прячем вовсе. */
+   через 5 с текст проявляется сам (вместе со снятием лоадера «Загрузка»).
+   На reduced-motion не прячем вовсе. */
 @media (prefers-reduced-motion: no-preference) {
   .hero-copy[data-hero-pending] :is([data-hero-word], [data-hero-wipe], [data-hero-tail]) {
     visibility: hidden;
-    animation: hero-failsafe 0s linear 12s forwards;
+    animation: hero-failsafe 0s linear 5s forwards;
   }
 }
 @keyframes hero-failsafe {
@@ -750,4 +751,25 @@ body {
    (флаг ставит inline-скрипт в <head>, см. layout.tsx) */
 html[data-intro='played'] [data-logo-intro] {
   display: none;
+}
+
+/* Страховка от белого экрана. Оверлей интро есть уже в HTML, а убирает его
+   скрипт. Если скрипты не пришли вовремя (медленный мобильный интернет, сбой
+   загрузки файла), белая заставка висела бы вечно — поэтому она сама тает
+   через 4 с. Скрипт интро, запустившись раньше, отодвигает её до 8 с
+   (LogoIntro.tsx). */
+[data-logo-intro] {
+  animation: logo-intro-failsafe 0.5s ease 4s forwards;
+}
+/* Та же страховка для лоадера «Загрузка» героя главной: его снимает скрипт по
+   готовности видео, а без скрипта он висел бы вечно */
+.story-loader {
+  animation: logo-intro-failsafe 0.5s ease 5s forwards;
+}
+@keyframes logo-intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
 }

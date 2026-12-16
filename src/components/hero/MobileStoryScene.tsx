@@ -15,7 +15,9 @@ import {
 // Предохранитель: если canplaythrough первого сегмента не пришёл вовремя
 // (медленная сеть, iOS без жеста) — снимаем лоадер всё равно, чтобы страница
 // не зависла на постере.
-const LOAD_TIMEOUT_MS = 2500
+// 1,5 с: дольше держать белый экран на телефоне нельзя — постер и текст героя
+// уже есть, видео догрузится к первому касанию.
+const LOAD_TIMEOUT_MS = 1500
 
 // Кнопка «Нажмите, чтобы пропустить» появляется не сразу: в первые доли
 // секунды пропускать ещё нечего, и кнопка не мигает на коротком сегменте
@@ -163,7 +165,7 @@ export function MobileStoryScene() {
 
         {/* Лоадер до готовности (canplaythrough/таймаут) — тот же паттерн, что у StoryScene */}
         <div
-          className={`absolute inset-0 z-[60] grid place-items-center bg-[var(--color-bg)] transition-opacity duration-700 ${
+          className={`story-loader absolute inset-0 z-[60] grid place-items-center bg-[var(--color-bg)] transition-opacity duration-700 ${
             ready ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
         >

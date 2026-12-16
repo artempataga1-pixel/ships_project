@@ -218,7 +218,7 @@ function StoryScene() {
 
         {/* Лоадер до canplaythrough первого сегмента (светлая тема) */}
         <div
-          className={`absolute inset-0 z-[60] grid place-items-center bg-[var(--color-bg)] transition-opacity duration-700 ${
+          className={`story-loader absolute inset-0 z-[60] grid place-items-center bg-[var(--color-bg)] transition-opacity duration-700 ${
             loaded ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
         >
