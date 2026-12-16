@@ -22,8 +22,8 @@ import {
   MARKETING_CONSENT_FILE,
   PERSONAL_DATA_CONSENT_FILE,
   PRIVACY_POLICY_FILE,
-  legalFileLinkProps,
-} from '@/constants/content/legal-docs'
+  legalPageLinkProps,
+} from '@/constants/content/legal-files'
 
 /* Логотипы блока «Профессиональное признание и публикации» — состав и порядок
    «по значимости» из аудита заказчика 05.11.2026. Рисуются mask-image: чёрный
@@ -384,11 +384,11 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
             />
             <span>
               Даю{' '}
-              <a {...legalFileLinkProps(PERSONAL_DATA_CONSENT_FILE)}>
+              <a {...legalPageLinkProps(PERSONAL_DATA_CONSENT_FILE)}>
                 согласие на обработку персональных данных
               </a>{' '}
               и подтверждаю, что ознакомлен(а) с{' '}
-              <a {...legalFileLinkProps(PRIVACY_POLICY_FILE)}>
+              <a {...legalPageLinkProps(PRIVACY_POLICY_FILE)}>
                 Политикой конфиденциальности
               </a>
               {errors.consent && (
@@ -408,7 +408,7 @@ export function ContactsSection({ initialPractice, initialMessage, standalone }:
             />
             <span>
               Согласен(на) получать{' '}
-              <a {...legalFileLinkProps(MARKETING_CONSENT_FILE)}>
+              <a {...legalPageLinkProps(MARKETING_CONSENT_FILE)}>
                 информационную и рекламную рассылку
               </a>{' '}
               (необязательно)

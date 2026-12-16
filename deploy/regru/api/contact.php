@@ -149,8 +149,8 @@ $rows[] = ['Сообщение', $message !== '' ? $message : '—'];
 $rows[] = ['Практика (по странице)', $practice !== '' ? $practice : '—'];
 $rows[] = ['Страница', $page !== '' ? rawurldecode($page) : '—'];
 $rows[] = ['Источник', $sourceText !== '' ? $sourceText : 'прямой заход'];
-$rows[] = ['Согласие на обработку ПДн', "получено $time (редакция № 1 от 16.12.2026, /docs/personal-data-consent.docx)"];
-$rows[] = ['Согласие на рассылку', $marketingConsent ? "получено $time (редакция № 1 от 16.12.2026, /docs/marketing-consent.docx)" : 'не дано'];
+$rows[] = ['Согласие на обработку ПДн', "получено $time (редакция № 1 от 16.12.2026, /personal-data-consent)"];
+$rows[] = ['Согласие на рассылку', $marketingConsent ? "получено $time (редакция № 1 от 16.12.2026, /marketing-consent)" : 'не дано'];
 
 $h = function (string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');

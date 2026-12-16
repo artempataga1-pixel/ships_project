@@ -88,11 +88,6 @@ async function headers() {
      ведём на раздел «Практики» целиком. */
 async function redirects() {
     return [
-      /* Правовые документы — файлы Word заказчика (legal-docs.ts) */
-      { source: '/privacy-policy', destination: '/docs/privacy-policy.docx', permanent: true },
-      { source: '/cookie-policy', destination: '/docs/cookie-policy.docx', permanent: true },
-      { source: '/personal-data-consent', destination: '/docs/personal-data-consent.docx', permanent: true },
-      { source: '/marketing-consent', destination: '/docs/marketing-consent.docx', permanent: true },
       { source: '/practices/bankruptcy', destination: '/practices/bankrotstvo', permanent: true },
       { source: '/practices/corporate-law', destination: '/practices/korporativnoe-pravo', permanent: true },
       { source: '/practices/arbitration', destination: '/practices/sudebnye-spory', permanent: true },

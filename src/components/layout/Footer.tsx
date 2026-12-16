@@ -9,7 +9,7 @@ import { useNavHref } from '@/lib/useContactsHref'
 import { useClientNav } from '@/lib/useClientNav'
 import { CookieSettingsButton } from '@/components/legal/CookieConsent'
 
-import { LEGAL_FILES, legalFileLinkProps } from '@/constants/content/legal-docs'
+import { LEGAL_FILES } from '@/constants/content/legal-files'
 
 export function Footer() {
   // Вне главной «Публикации», «Кейсы» и «Контакты» — на свои страницы
@@ -100,15 +100,15 @@ export function Footer() {
         <div className="mt-10 flex flex-col gap-4 border-t border-[var(--color-line)] pt-6 text-xs text-[var(--color-muted)] sm:flex-row sm:items-center sm:justify-between">
           <span suppressHydrationWarning>© {new Date().getFullYear()} Шумская и партнёры. Все права защищены.</span>
           <nav aria-label="Правовая информация" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {/* Документы заказчика — прямо файлы Word (legal-docs.ts) */}
+            {/* Документы заказчика — страницы с текстом и оригиналом .docx */}
             {LEGAL_FILES.map((doc) => (
-              <a
-                key={doc.href}
-                {...legalFileLinkProps(doc)}
+              <Link
+                key={doc.page}
+                href={doc.page}
                 className="hover:text-[var(--color-lime-ink)] transition-colors duration-200"
               >
                 {doc.short}
-              </a>
+              </Link>
             ))}
             <Link
               href="/terms"

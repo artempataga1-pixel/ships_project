@@ -69,13 +69,6 @@ RewriteRule ^practices/criminal-defense/?$ /#practices [R=301,L,NE]
 RewriteRule ^practices/ip-brands/?$ /#practices [R=301,L,NE]
 RewriteRule ^cases/(zashchita-developera|mezhdunarodnyy-arbitrazh|subsidiarnaya-otvetstvennost|nalogovyy-spor)/?$ /cases [R=301,L]
 
-# Правовые документы — прямо файлы Word заказчика (public/docs); старые
-# адреса страниц ведут на них
-RewriteRule ^privacy-policy/?$ /docs/privacy-policy.docx [R=301,L]
-RewriteRule ^cookie-policy/?$ /docs/cookie-policy.docx [R=301,L]
-RewriteRule ^personal-data-consent/?$ /docs/personal-data-consent.docx [R=301,L]
-RewriteRule ^marketing-consent/?$ /docs/marketing-consent.docx [R=301,L]
-
 # Заявки с формы
 RewriteRule ^api/contact/?$ /api/contact.php [L]
 
